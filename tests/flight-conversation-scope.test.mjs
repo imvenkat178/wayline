@@ -27,7 +27,8 @@ test('hypothetical return changes remain scenario patches',()=>{
  assert.equal(r.op,'branch_scenario');assert.equal(r.patch.returnDate,'2026-10-25');assert.equal(draft.constraints.returnDate,undefined);
 });
 
-test('clarification replies preserve the original request and reject stale or unrelated answers',()=>{
+test('clarification replies preserve the original request and reject stale or unrelated answers',t=>{
+ t.mock.method(Date,'now',()=>now);
  const d={...draft,version:3},pending={draftVersion:3,kind:'flight-date',field:'returnDate',pendingOp:'search_options',pendingInput:'Find round-trip flights from BOS to JFK on 2026-10-20 at 9 am'};
  const resumed=compileInstruction({op:'clarify',text:'2026-10-25'},d,{clarification:pending});
  assert.equal(resumed.op,'search_options');assert.equal(resumed.patch.returnDate,'2026-10-25');assert.equal(resumed.patch.departure,'2026-10-20T13:00:00.000Z');

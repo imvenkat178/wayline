@@ -274,9 +274,11 @@ test("operational graph tracing remains private even when global LangSmith traci
 });
 
 test("durable ground shopping composes transport costs, ticket groups and airport wait before comparison",async t=>{
- const f=fixture(t),r=searchRequest.parse({...request(),origin:{id:'station:fixture',name:'Boston center',kind:'station',country:'US',timezone:'America/New_York',lat:42.33,lon:-71.06},originAirports:['BOS'],allowSeparateTickets:true,departure:date+'T08:00:00Z'});
+ // The flight arrives at 10:00 Boston time. Keep the access leg on the same local clock across DST.
+ const accessStart=localInstant(date+'T04:00:00','America/New_York'),accessEnd=localInstant(date+'T04:30:00','America/New_York');
+ const f=fixture(t),r=searchRequest.parse({...request(),origin:{id:'station:fixture',name:'Boston center',kind:'station',country:'US',timezone:'America/New_York',lat:42.33,lon:-71.06},originAirports:['BOS'],allowSeparateTickets:true,departure:accessStart});
  const flight=offer(r),search=createShoppingSearch(f.store,f.user.id,r,{capabilities:caps});
- const travel={call:async name=>name==='flight_search'?{offers:[flight],fetchedAt:new Date().toISOString()}:{cache:'fresh',fetchedAt:new Date().toISOString(),journeys:[{id:'ground-fixture',from:'Boston center',to:'BOS',departure:date+'T08:00:00Z',arrival:date+'T08:30:00Z',durationMinutes:30,walkMinutes:5,transfers:0,price:{totalCents:400},legs:[{id:'bus',mode:'bus',operator:'Fixture bus',from:'Boston center',to:'BOS',fromCoords:[-71.06,42.33],toCoords:[-71,42],departure:date+'T08:00:00Z',arrival:date+'T08:30:00Z'}]}]}};
+ const travel={call:async name=>name==='flight_search'?{offers:[flight],fetchedAt:new Date().toISOString()}:{cache:'fresh',fetchedAt:new Date().toISOString(),journeys:[{id:'ground-fixture',from:'Boston center',to:'BOS',departure:accessStart,arrival:accessEnd,durationMinutes:30,walkMinutes:5,transfers:0,price:{totalCents:400},legs:[{id:'bus',mode:'bus',operator:'Fixture bus',from:'Boston center',to:'BOS',fromCoords:[-71.06,42.33],toCoords:[-71,42],departure:accessStart,arrival:accessEnd}]}]}};
  await runShoppingQuery(f.store,travel,{userId:f.user.id,searchId:search.id,index:0});
  assert.equal(f.store.get(f.user.id,search.id).state,'partial');
  await runShoppingConnections(f.store,travel,{userId:f.user.id,searchId:search.id,offerId:flight.id});

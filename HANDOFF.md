@@ -11,22 +11,22 @@
 
 - **When:** 2026-12-22
 - **Who:** Codex
-- **What happened:** The owner requested a commit and push of all pending work directly to `main`. Collected the G12 data and API changes, evaluation scripts and reports, Text Wayline SMS work, tests, documentation and generated bundle in one checkpoint (G1.2.2). The initial local run exposed two calendar-dependent tests (G7.8).
-- **State left behind:** This checkpoint contains all pending content over `76ba448`. Local and remote `main` both started there. The build and lint passed. The two test failures are detailed in section 2. Live messaging and provider flags remain off.
+- **What happened:** Committed the pending G12, evaluation and Text Wayline work as `c0d9615` for the requested push to `main`. Kept the two calendar-dependent test fixes (G7.8) in a separate commit. The clarification test now uses its fixture clock. The bus and flight in the shopping test use the same Boston clock.
+- **State left behind:** All requested content is included in the two commits over `76ba448`. The final local suite passed with one optional Redis skip. The second commit changes only tests and shared memory. SMS and provider gates remain off.
 - **Resume by:**
-  1. Run `git status --short --branch` and `git log -2 --oneline`, then compare `git rev-parse HEAD` with `git ls-remote origin refs/heads/main`.
-  2. Read sections 4 and 6 and run `python scripts/roadmap.py next`. For G7.8, run `node --experimental-strip-types --test tests/flight-conversation-scope.test.mjs tests/shopping.test.mjs` and `npm run check`.
+  1. Run `git status --short --branch` and `git log -2 --oneline`. Compare `git rev-parse HEAD` with `git ls-remote origin refs/heads/main` and check the push workflow in GitHub Actions.
+  2. Read sections 4 and 6 and run `python scripts/roadmap.py next`. G3.5 is the highest-priority unblocked task.
   3. For G13.2, read `docs/TEXT_WAYLINE.md` and `docs/SMS_PILOT.md`. Live tests require an approved Twilio sender and hosted HTTPS callbacks.
 
 ## 2. Repository state
 
 | Item | Current value |
 | --- | --- |
-| Branch | `main` tracking `origin/main`. Both pointed to `76ba448` before this checkpoint. |
-| Last commit | This checkpoint adds the SMS pilot, application state, migrations, caching, OpenAPI and evaluation tooling. Run `git log -1 --oneline` for its ID. |
-| Uncommitted | All previously pending files are included. Four generated assets matched HEAD after Git normalized line endings. |
+| Branch | `main` tracking `origin/main`. The shared base for this push was `76ba448`. |
+| Last commit | Calendar-independent flight and ground shopping fixtures (G7.8), following `c0d9615` (app, server, tests, reports and generated assets). Run `git log -2 --oneline` for both IDs. |
+| Uncommitted | No pending work intentionally left out. Four generated assets matched the base after line-ending normalization. |
 | Toolchain verified here | Windows PowerShell, Node v24.19.0, npm 11.17.0, Python 3.12.10 (`python`), Git 2.55.0.windows.3 |
-| Last full test run | 2026-12-22 `npm run check` passed TypeScript. Of 792 tests, 789 passed, 2 failed (G7.8) and 1 skipped (optional Redis). `npm run lint` had 0 errors and 15 warnings. `npm run build` passed with a chunk size warning. |
+| Last full test run | 2026-12-22 `npm run check` passed TypeScript. Of 792 tests, 791 passed, 0 failed and 1 skipped (`TEST_REDIS_URL` unset). `npm run lint` had 0 errors and 15 warnings. `npm run build` passed with a chunk size warning. |
 | CI | `.github/workflows/ci.yml` runs on pushes and pull requests to `main`. The last recorded success was run 34917182505 at `fec38c5`. Check GitHub Actions for the result of this push. |
 
 ## 3. Done (capability ledger)
@@ -57,11 +57,9 @@ Working and covered by tests unless noted. Git history and `docs/FEATURE_STATUS.
 
 The complete goal tree lives in [ROADMAP.md](ROADMAP.md): goals, sub-goals and tasks with horizon, priority, status and dependencies. Run `python scripts/roadmap.py next` for actionable work and pending decisions. Every roadmap ID below must exist and still be open; `scripts/check_handoff.py` enforces this.
 
-Current focus, chosen by this session:
+Current focus, with live SMS work blocked on sender approval:
 
-0. `G7.8` Make the flight and ground shopping test dates reproducible.
 1. `G13.2` Configure an approved Twilio sender and measure live delivery.
-
 2. `G3.5` Fix proxy-aware IP rate limiting before a hosted pilot.
 3. `G12.3` Verify account-switch and logout persistence behavior in a real browser.
 4. `G12.4` Complete request and response schema coverage.
@@ -144,6 +142,13 @@ Template. Copy it and keep the heading format exactly: date | agent | one-line t
 - **Not done / left broken:** anything incomplete, failing, or skipped, and why.
 - **Next agent should:** the first concrete thing to do.
 -->
+
+### 2026-12-22 | Codex | Stabilize the two date-sensitive tests for main
+- **Goal:** Address the two local test failures found while preparing the requested push.
+- **Changed:** In `tests/flight-conversation-scope.test.mjs`, tied Date.now to the existing fixture date for the clarification test. In `tests/shopping.test.mjs`, kept the local bus departure at 04:00 and the flight arrival at 10:00 in Boston. The duration assertion remains 360 minutes. Closed G7.8.
+- **Verified:** Both files passed 141/141. Checked the interval on five dates including both 2026 daylight saving transitions. `npm run check` passed TypeScript and 791 of 792 tests with zero failures. Lint had 0 errors and 15 warnings. The production build passed before these test-only edits.
+- **Not done / left broken:** The optional Redis integration skipped because `TEST_REDIS_URL` was unset. The claude.ai roadmap artifact was not refreshed because no publishing tool was available.
+- **Next agent should:** Compare local and remote `main`, check the push workflow and run `python scripts/roadmap.py next`.
 
 ### 2026-12-22 | Codex | Collect the outstanding Wayline changes on main
 - **Goal:** Commit and push all pending work to `main` as requested by the owner.
