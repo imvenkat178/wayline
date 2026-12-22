@@ -85,13 +85,10 @@ export default function Planner() {
     <>
       <div className="planning-board consumer-hero">
         <div className="consumer-hero-art" aria-hidden="true">
-          <svg viewBox="0 0 850 480" preserveAspectRatio="xMidYMid slice">
-            <defs><radialGradient id="wayline-glow"><stop stopColor="#88aa52" stopOpacity=".29"/><stop offset="1" stopColor="#101410" stopOpacity="0"/></radialGradient></defs>
-            <ellipse cx="590" cy="245" rx="330" ry="250" fill="url(#wayline-glow)"/>
-            {Array.from({length:20},(_,i)=><path key={i} d={`M ${260+i*12} -30 C ${730-i*8} 85, ${275+i*11} 305, ${660+i*11} 510`} fill="none" stroke="#a4c58a" strokeOpacity=".19" strokeWidth="1"/>)}
-            <path d="M 45 405 C 188 225, 275 410, 422 267 S 650 97, 815 55" fill="none" stroke="#cefa85" strokeOpacity=".68" strokeDasharray="7 10" strokeWidth="3"/>
-            {[[45,405],[422,267],[815,55]].map(([x,y])=><circle key={x} cx={x} cy={y} r="8" fill="#cefa85"/>)}
-          </svg>
+          <div className="shader-orb shader-orb-one" />
+          <div className="shader-orb shader-orb-two" />
+          <div className="shader-orb shader-orb-three" />
+          <div className="shader-ribbon" />
         </div>
         <div className="consumer-hero-copy">
           <span className="consumer-kicker"><Icon name="route" size={17}/> THE WORLD IS YOURS</span>
