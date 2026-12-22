@@ -4,7 +4,7 @@
 
 Wayline is a consumer-facing, AI-assisted travel platform that helps travelers discover, compare, plan, manage and adapt journeys across flights, trains, buses and local transportation. Instead of visiting separate tools for every travel task, the traveler can describe what they need in natural language, refine the same trip over multiple messages, review the real options and authorize actions when ready.
 
-> **Product direction — December 22, 2026 (Concept 02.2).** The light editorial design and conversation-first journey flow are the selected design direction for further review. The standalone interactive prototype uses sample inventory and simulated actions. It is not the deployed production application. The existing React/TypeScript and Node.js backend is retained; implementing this prototype in the application and merging it are separate, approval-gated steps.
+> **Product direction — December 22, 2026 (Concept 02.2).** The owner approved the light editorial design and conversation-first journey flow for frontend rollout. The design has been integrated into the preview branch using the existing React/TypeScript application and Node.js APIs; build, deployment and browser acceptance must be verified. The standalone prototype used sample inventory and simulated actions. The backend expansion remains deferred, and live supplier operations remain gated.
 
 [Getting started](#quick-start) · [Product experience](#product-experience) · [Airline intelligence](#airline-intelligence) · [Agentic architecture](#agentic-architecture) · [Implementation status](#implementation-status) · [Developer documentation](docs/README.md) · [Roadmap](ROADMAP.md)
 
@@ -122,7 +122,7 @@ A traveler can ask Wayline to watch a route or selected flight for a better deal
 | Boston transit routing, Guardian, imported tickets and offline packs | Existing implementation; availability and operational verification depend on configured services |
 | Flight comparison and supplier review workflows | Implemented against fixtures; real provider access and certification are gated |
 | Price-watch foundations and durable jobs/Web Push | Existing implementation; live price watching depends on supplier permissions, configuration and operational verification |
-| Concept 02.2 consumer experience | Standalone prototype only; production integration and final approval pending |
+| Concept 02.2 consumer experience | Owner-approved frontend integrated on preview branch; deployment and browser acceptance pending |
 | Comprehensive US airline policy knowledge base | Planned; carrier registry, source ingestion, applicability, citations and freshness testing needed |
 | Personalized agent actions across all airlines | Planned expansion; capabilities vary by supplier, fare and authorization |
 | Real-money booking, servicing and refunds | Not launch-approved; provider authorization, security and transaction verification required |
