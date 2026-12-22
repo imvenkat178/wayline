@@ -384,3 +384,5 @@ body{background:var(--bg)}
 @media(max-width:400px){.consumer-header .brand strong{font-size:21px}.consumer-header .brand-symbol{width:30px;height:30px}.consumer-header-actions{gap:6px}.consumer-account span{display:none}.consumer-account{width:40px;padding:0}.consumer-hero .planner-panel>form:first-child{padding:15px}.consumer-hero .filters .form-grid,.consumer-hero .filters .toggle-grid{grid-template-columns:1fr}.consumer-hero .planner-options{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.consumer-header *,.consumer-hero *,.consumer-feature-row *{transition:none!important;animation:none!important}}
 @media print{.consumer-header,.consumer-feature-row{display:none!important}.consumer-main .page-content{padding:0}}
+
+.consumer-main #travel-results{scroll-margin-top:100px;margin:24px 0 32px}.consumer-service-status{margin:24px 0;color:var(--muted);border:1px solid var(--line);border-radius:14px;padding:14px 18px;background:var(--panel)}.consumer-service-status summary{cursor:pointer;font-weight:600;font-size:14px}.consumer-service-status[open] summary{margin-bottom:18px}.consumer-main .shortcuts{margin:17px 0}
