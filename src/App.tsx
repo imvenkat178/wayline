@@ -28,6 +28,7 @@ const Commute = lazy(() => import("./pages/Commute"));
 const Inbox = lazy(() => import("./pages/Inbox"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Lab = lazy(() => import("./pages/Lab"));
+const Saved = lazy(() => import("./pages/Saved"));
 // The nav array's order must match how routes.ts/the sidebar render it below -- this used to
 // be a raw positional array of translated strings per language; it is now built from the same
 // keyed i18n.ts catalog every other page pulls from, so navigation, the phrasebook and full-page
@@ -421,16 +422,16 @@ export default function App() {
           <div className="consumer-header-inner">
             <Brand onClick={() => navigate("plan")} />
             <nav className="consumer-primary-nav" aria-label="Main navigation">
-              {(["plan", "assistant", "trips", "journey"] as Page[]).map(p => (
-                <button key={p} type="button" aria-current={page === p ? "page" : undefined} onClick={() => navigate(p)}>
-                  {activeLocale === "en" ? ({plan:"Explore",assistant:"AI planner",trips:"My trips",journey:"Trip protection"} as Record<string,string>)[p] : navigation[nav.findIndex(([item])=>item===p)]}
+              {(["plan", "trips", "saved"] as Page[]).map(p => (
+                <button key={p} type="button" aria-current={page === p || (p==="plan" && page==="assistant") || (p==="trips" && ["journey","wallet"].includes(page)) ? "page" : undefined} onClick={() => navigate(p)}>
+                  {p==="saved"?"Saved":activeLocale === "en" ? ({plan:"Plan",trips:"My journeys"} as Record<string,string>)[p] : navigation[nav.findIndex(([item])=>item===p)]}
                 </button>
               ))}
             </nav>
             <div className="consumer-header-actions">
               <ThemeToggle />
               <Button icon="bell" kind="icon-only consumer-inbox" title="Open journey inbox" onClick={() => navigate("inbox")} />
-              <button type="button" className="consumer-account" onClick={() => navigate("profile")}><Icon name="user" size={17}/><span>{boot.user.registered ? "Account" : "Sign in"}</span></button>
+              <button type="button" className="consumer-account" aria-label="Account" onClick={() => navigate("profile")}><span aria-hidden="true">{boot.user.name[0]}</span></button>
               <button type="button" className="consumer-menu-toggle" aria-label={menu ? "Close navigation" : "More navigation"} aria-expanded={menu} aria-controls="consumer-menu" onClick={() => setMenu(!menu)}><Icon name={menu?"close":"menu"} /></button>
             </div>
           </div>
@@ -462,6 +463,8 @@ export default function App() {
                 <AssistantPage initialPrompt={prompt} key={boot.user.id} />
               ) : page === "plan" ? (
                 <Planner />
+              ) : page === "saved" ? (
+                <Saved key={boot.user.id} />
               ) : page === "journey" ? (
                 <JourneyPage />
               ) : page === "wallet" ? (
@@ -494,41 +497,10 @@ export default function App() {
           </main>
         </div>
       </div>
-      <nav className="mobile-bottom-nav" aria-label="Quick navigation">
-        {(["plan", "trips", "assistant", "wallet"] as Page[]).map((p) => (
-          <button
-            key={p}
-            className={page === p ? "active" : ""}
-            aria-current={page === p ? "page" : undefined}
-            onClick={() => navigate(p)}
-          >
-            <Icon name={nav.find(([item]) => item === p)?.[1] ?? "route"} size={20} />
-            <span>
-              {translate(
-                activeLocale,
-                p === "plan"
-                  ? "nav.planShort"
-                  : p === "trips"
-                    ? "nav.tripsShort"
-                    : p === "assistant"
-                      ? "nav.assistant"
-                      : "nav.tickets",
-              )}
-            </span>
-          </button>
-        ))}
-        <button onClick={() => setMenu(true)} aria-label="More navigation">
-          <Icon name="menu" size={20} />
-          <span>{translate(activeLocale, "nav.more")}</span>
-        </button>
+      <nav className="mobile-bottom-nav concept-mobile-nav" aria-label="Quick navigation">
+        {([{p:"plan",icon:"route",label:"Plan"},{p:"trips",icon:"clock",label:"My journeys"},{p:"saved",icon:"heart",label:"Saved"}] as {p:Page;icon:string;label:string}[]).map(item=><button key={item.p} className={page===item.p||(item.p==="plan"&&page==="assistant")?"active":""} onClick={()=>navigate(item.p)} aria-current={page===item.p?"page":undefined}><Icon name={item.icon} size={20}/><span>{item.label}</span></button>)}
+        <button onClick={()=>setMenu(!menu)} aria-expanded={menu}><Icon name="menu" size={20}/><span>More</span></button>
       </nav>
-      <button
-        className="mobile-agent"
-        aria-label={translate(activeLocale, "app.openAgentAria")}
-        onClick={() => openAgent()}
-      >
-        <Icon name="spark" size={26} />
-      </button>
       {toast && (
         <div className="toast" role="status">
           <Icon name="check" size={18} />
@@ -561,7 +533,7 @@ function Brand({ onClick }: { onClick?: () => void } = {}) {
       <span className="brand-symbol" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none">
           <path
-            d="m3 5 4 14 5-10 5 10 4-14"
+            d="M4 17a3 3 0 1 0 6 0 3 3 0 0 0-6 0m10-10a3 3 0 1 0 6 0 3 3 0 0 0-6 0M7 14V7a3 3 0 0 1 3-3h3m4 6v7a3 3 0 0 1-3 3h-3"
             stroke="currentColor"
             strokeWidth="2.5"
             strokeLinecap="round"
@@ -569,7 +541,7 @@ function Brand({ onClick }: { onClick?: () => void } = {}) {
           />
         </svg>
       </span>
-      <strong>Wayline</strong>
+      <strong>wayline.</strong>
     </a>
   );
 }
