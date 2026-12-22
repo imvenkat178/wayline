@@ -49,7 +49,7 @@ function navLabels(locale: Locale) {
 
 export default function App() {
   const [boot, setBoot] = useState<Bootstrap | null>(null),
-    [page, setPage] = useState<Page>("assistant"),
+    [page, setPage] = useState<Page>("plan"),
     [journeys, setJourneys] = useState<Journey[]>([]),
     [active, setActive] = useState<Journey | null>(null),
     [result, setResult] = useState<SearchResult | null>(null),
@@ -454,7 +454,7 @@ export default function App() {
               fallback={
                 <div className="loading-state">
                   <div className="spinner" />
-                  Opening your workspace…
+                  Opening your trip tools…
                 </div>
               }
             >
