@@ -49,7 +49,7 @@ function navLabels(locale: Locale) {
 
 export default function App() {
   const [boot, setBoot] = useState<Bootstrap | null>(null),
-    [page, setPage] = useState<Page>("assistant"),
+    [page, setPage] = useState<Page>("plan"),
     [journeys, setJourneys] = useState<Journey[]>([]),
     [active, setActive] = useState<Journey | null>(null),
     [result, setResult] = useState<SearchResult | null>(null),
@@ -417,101 +417,29 @@ export default function App() {
         Skip to main content
       </a>
       <div className={`app-shell ${menu ? "menu-open" : ""}`}>
-        <aside className="sidebar">
-          {/* The only Brand usage inside the loaded app shell -- goes through navigate() like
-              every other nav control, instead of a plain hash link with nothing listening for
-              a bare hashchange. The other Brand usages above render before boot/routing exist
-              (loading, error, and shared-link views), so a plain anchor is harmless there. */}
-          <Brand onClick={() => navigate("plan")} />
-          <Button kind="sidebar-new-trip" icon="plus" onClick={() => navigate("plan")}>
-            New journey
-          </Button>
-          <div className="workspace-label">Workspace</div>
-          <nav aria-label="Main navigation">
-            {nav.slice(0, 7).map(([p, icon], i) => (
-              <button
-                key={p}
-                className={page === p ? "active" : ""}
-                onClick={() => navigate(p)}
-                aria-current={page === p ? "page" : undefined}
-              >
-                <Icon name={icon} />
-                <span>{navigation[i]}</span>
-                {p === "trips" && <i>{journeys.length}</i>}
-              </button>
-            ))}
-          </nav>
-          <div className="sidebar-bottom">
-            {nav.slice(7).map(([p, icon], i) => (
-              <button key={p} className={page === p ? "active" : ""} onClick={() => navigate(p)}>
-                <Icon name={icon} size={19} />
-                {navigation[7 + i]}
-              </button>
-            ))}
-            <button onClick={openOffline}>
-              <Icon name="download" size={19} />
-              Offline packs
-            </button>
-            {/* Phase 9 (accessibility): this was a plain <div onClick> -- unreachable by
-                keyboard and invisible to a screen reader as an interactive control. A real
-                <button> gets tab order, Enter/Space activation and an implicit "button" role for
-                free instead of hand-rolling role/tabIndex/onKeyDown. */}
-            <button className="profile-nav" onClick={() => navigate("profile")}>
-              <span className="avatar">{boot.user.name[0]}</span>
-              <span className="profile-nav-name">
-                <b>{boot.user.name}</b>
-                <small>{boot.user.registered ? "Your account" : "Guest session"}</small>
-              </span>
-              <Icon name="chevron" size={15} />
-            </button>
-          </div>
-        </aside>
-        {menu && (
-          <button
-            className="mobile-overlay"
-            aria-label="Close navigation"
-            onClick={() => setMenu(false)}
-          />
-        )}
-        <div className="main-shell">
-          <header className="topbar">
-            <div className="topbar-left">
-              <Button
-                icon="menu"
-                title="Open navigation"
-                kind="icon-only mobile-menu"
-                onClick={() => setMenu(!menu)}
-              />
-              <span className="breadcrumb">
-                <span className="workspace-crumb">Workspace</span>
-                <Icon name="chevron" size={13} />{" "}
-                <b>{navigation[nav.findIndex(([p]) => p === page)] ?? "Glance view"}</b>
-              </span>
-            </div>
-            <div className="topbar-actions">
-              <span className="connection-status">
-                <span className={online ? "status-dot" : "status-dot amber"} />
-                {online ? "Connected to app" : "Offline"}
-              </span>
-              <Button icon="spark" kind="agent-trigger" onClick={() => openAgent()}>
-                Ask Wayline
-              </Button>
+        <header className="consumer-header">
+          <div className="consumer-header-inner">
+            <Brand onClick={() => navigate("plan")} />
+            <nav className="consumer-primary-nav" aria-label="Main navigation">
+              {(["plan", "assistant", "trips", "journey"] as Page[]).map(p => (
+                <button key={p} type="button" aria-current={page === p ? "page" : undefined} onClick={() => navigate(p)}>
+                  {activeLocale === "en" ? ({plan:"Explore",assistant:"AI planner",trips:"My trips",journey:"Trip protection"} as Record<string,string>)[p] : navigation[nav.findIndex(([item])=>item===p)]}
+                </button>
+              ))}
+            </nav>
+            <div className="consumer-header-actions">
               <ThemeToggle />
-              <Button
-                icon="bell"
-                kind="icon-only"
-                title="Open journey inbox"
-                onClick={() => navigate("inbox")}
-              />
-              <button
-                className="avatar"
-                aria-label="Open profile"
-                onClick={() => navigate("profile")}
-              >
-                {boot.user.name[0]}
-              </button>
+              <Button icon="bell" kind="icon-only consumer-inbox" title="Open journey inbox" onClick={() => navigate("inbox")} />
+              <button type="button" className="consumer-account" onClick={() => navigate("profile")}><Icon name="user" size={17}/><span>{boot.user.registered ? "Account" : "Sign in"}</span></button>
+              <button type="button" className="consumer-menu-toggle" aria-label={menu ? "Close navigation" : "More navigation"} aria-expanded={menu} aria-controls="consumer-menu" onClick={() => setMenu(!menu)}><Icon name={menu?"close":"menu"} /></button>
             </div>
-          </header>
+          </div>
+          {menu && <nav id="consumer-menu" className="consumer-menu" aria-label="All travel tools">
+            {nav.map(([p, icon],i)=><button key={p} type="button" aria-current={page===p?"page":undefined} onClick={()=>navigate(p)}><Icon name={icon}/>{navigation[i]}</button>)}
+            <button type="button" onClick={openOffline}><Icon name="download"/>Offline packs</button>
+          </nav>}
+        </header>
+        <div className="main-shell consumer-main">
           {!online && (
             <Notice tone="amber">
               Connection lost. Previously displayed information may be stale.{" "}
@@ -526,7 +454,7 @@ export default function App() {
               fallback={
                 <div className="loading-state">
                   <div className="spinner" />
-                  Opening your workspace…
+                  Opening your trip tools…
                 </div>
               }
             >

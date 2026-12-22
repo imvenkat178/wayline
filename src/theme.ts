@@ -8,7 +8,7 @@ export type Theme = "light" | "dark";
 const STORAGE_KEY = "wayline-theme";
 // Kept in sync with the <meta name="theme-color"> Wayline ships in index.html for each theme, so
 // the browser chrome (status bar, task switcher card) matches whichever theme is active.
-const META_COLOR: Record<Theme, string> = { dark: "#122e37", light: "#e8f2f5" };
+const META_COLOR: Record<Theme, string> = { dark: "#101410", light: "#f2f5ed" };
 
 function systemTheme(): Theme {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return "dark";
@@ -26,10 +26,10 @@ function readStoredTheme(): Theme | null {
 
 /** The theme currently applied to the document (falls back to the system preference). */
 export function getTheme(): Theme {
-  if (typeof document === "undefined") return "light";
+  if (typeof document === "undefined") return "dark";
   const attr = document.documentElement.getAttribute("data-theme");
   if (attr === "light" || attr === "dark") return attr;
-  return readStoredTheme() ?? "light";
+  return readStoredTheme() ?? "dark";
 }
 
 /** True once the user has explicitly picked a theme, rather than following the system default. */
