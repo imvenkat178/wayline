@@ -56,7 +56,6 @@ export default function Planner() {
     void api<SavedItem[]>("/records/favorite")
       .then(setShortcuts)
       .catch(() => {});
-    if (!result) void runSearch(() => search());
   }, []);
   const update = <K extends keyof SearchInput>(k: K, v: SearchInput[K]) =>
     setSearchInput((s) => ({ ...s, [k]: v }));
@@ -105,7 +104,7 @@ export default function Planner() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            void runSearch(() => search());
+            void runSearch(async () => { await search(); requestAnimationFrame(() => document.getElementById("travel-results")?.scrollIntoView({block:"start"})); });
           }}
         >
           <div className="consumer-search-intro"><span>PLAN YOUR JOURNEY</span><h2>Where are you headed?</h2><p>Compare routes around your budget.</p></div>
@@ -312,8 +311,6 @@ export default function Planner() {
         </form>
       </div>
       </div>
-      <div className="consumer-feature-row"><button type="button" onClick={()=>openAgent()}><Icon name="spark"/><span><b>Plan with AI</b><small>Tell us what matters to you.</small></span><Icon name="arrow"/></button><button type="button" onClick={()=>navigate("trips")}><Icon name="ticket"/><span><b>My trips</b><small>Keep your journeys together.</small></span><Icon name="arrow"/></button><button type="button" onClick={()=>navigate("journey")}><Icon name="shield"/><span><b>Travel with confidence</b><small>Follow a saved journey.</small></span><Icon name="arrow"/></button></div>
-      <ComparisonPlanner key={boot.user.id} />
       <div className="shortcuts">
         <span>{t("planner.quickRoutes")}</span>
         {shortcuts.slice(0, 4).map((s) => (
@@ -336,14 +333,14 @@ export default function Planner() {
           {t("planner.saveRoute")}
         </Button>
       </div>
-      <ServiceStatus/>{error && <Notice tone="error">{error}</Notice>}
+      {error && <Notice tone="error">{error}</Notice>}
       {searchError && <Notice tone="error"><div className="search-retry">
         <div><b>We couldn’t load new routes.</b><p>{searchError}</p>
           {result && <small>Any routes below are from your previous successful search.</small>}</div>
         <Button icon="refresh" disabled={searching} onClick={() => void runSearch(() => search())}>Retry search</Button>
       </div></Notice>}
       {result?.warning && <Notice tone="amber">{result.warning}</Notice>}
-      <div className="results-layout">
+      {(result || searching) && <div className="results-layout" id="travel-results" aria-live="polite">
         <section>
           <div className="section-title">
             <div>
@@ -489,7 +486,10 @@ export default function Planner() {
             </div>
           )}
         </aside>
-      </div>
+      </div>}
+      <div className="consumer-feature-row"><button type="button" onClick={()=>openAgent()}><Icon name="spark"/><span><b>Plan with AI</b><small>Tell us what matters to you.</small></span><Icon name="arrow"/></button><button type="button" onClick={()=>navigate("trips")}><Icon name="ticket"/><span><b>My trips</b><small>Keep your journeys together.</small></span><Icon name="arrow"/></button><button type="button" onClick={()=>navigate("journey")}><Icon name="shield"/><span><b>Travel with confidence</b><small>Follow a saved journey.</small></span><Icon name="arrow"/></button></div>
+      <ComparisonPlanner key={boot.user.id} />
+      <details className="consumer-service-status"><summary>Travel data & service availability</summary><ServiceStatus/></details>
       {review&&<Modal title="Review new trip" onClose={()=>setReview(null)}><ActionReview action={review} onApplied={()=>{setReview(null);navigate('journey');}}/></Modal>}
       {special === "airport" && (
         <AirportModal
