@@ -23,7 +23,7 @@ export function resolveHash(hash: string): RouteMatch {
   // Security tab can open its reset form automatically.
   if (hash.startsWith("reset-password"))
     return { page: "profile", offline: false, recognized: true };
-  if (hash === "watch" || nav.some(([p]) => p === hash))
+  if (hash === "watch" || hash === "saved" || nav.some(([p]) => p === hash))
     return { page: hash as Page, offline: false, recognized: true };
   return { page: "plan", offline: false, recognized: false };
 }
