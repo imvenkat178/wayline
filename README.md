@@ -1,4 +1,137 @@
-# Wayline AI
+# Wayline — Your agentic travel companion
+
+**Plan the journey in conversation. Travel with confidence.**
+
+Wayline is a consumer-facing, AI-assisted travel platform that helps travelers discover, compare, plan, manage and adapt journeys across flights, trains, buses and local transportation. Instead of visiting separate tools for every travel task, the traveler can describe what they need in natural language, refine the same trip over multiple messages, review the real options and authorize actions when ready.
+
+> **Product direction — December 22, 2026 (Concept 02.2).** The light editorial design and conversation-first journey flow are the selected design direction for further review. The standalone interactive prototype uses sample inventory and simulated actions. It is not the deployed production application. The existing React/TypeScript and Node.js backend is retained; implementing this prototype in the application and merging it are separate, approval-gated steps.
+
+[Getting started](#quick-start) · [Product experience](#product-experience) · [Airline intelligence](#airline-intelligence) · [Agentic architecture](#agentic-architecture) · [Implementation status](#implementation-status) · [Developer documentation](docs/README.md) · [Roadmap](ROADMAP.md)
+
+## Product experience
+
+### Conversation is the planner
+
+The AI conversation is the primary planning interface, not a support chatbot beside an independent planner. Travelers may also use structured search if they prefer.
+
+Example:
+
+1. **Traveler:** Find me a flight from Los Angeles to San Jose on Friday under $150, including one checked bag.
+2. **Wayline:** Clarify missing dates, airports, passenger and baggage requirements; search authorized inventory and show comparable options with total costs and source timestamps.
+3. **Traveler:** Can I bring my dog? What if I take an earlier flight? Compare the first two options.
+4. **Wayline:** Resolve the relevant airline and fare rules, update the working trip and show inline policy, route and price cards. Ask for missing details rather than assuming eligibility.
+5. **Traveler:** Watch these options and tell me if a better deal appears.
+6. **Wayline:** Present the proposed monitoring criteria for consent, persist the authorized watch and deliver a notification when a verified eligible improvement is found.
+7. **Traveler:** Choose this option and save my trip.
+8. **Wayline:** Show the final review and save the approved itinerary. Saving is not a ticket purchase.
+
+This is the target interaction, not a claim that all steps are available against live suppliers today.
+
+### User-facing structure
+
+| Primary area | Experience |
+| --- | --- |
+| Plan | Natural-language trip planning or conventional search; results, policy answers, comparisons and review embedded in the journey flow |
+| My journeys | Upcoming and past trips; itinerary, tickets, journey protection, notifications and recovery in the relevant trip |
+| Saved | Saved routes and comparisons, with fare validity and expiry clearly visible |
+| Account | Traveler preferences, accessibility needs, notification consent, privacy and security |
+
+The conversation uses inline interactive route cards, airline-policy cards, cost breakdowns, clarifying questions, action reviews and watch notifications. A compact trip summary opens an on-demand itinerary drawer instead of a permanently split chat/planner dashboard. On mobile the conversation remains the primary surface, with trip details accessible without losing context.
+
+### Design system
+
+- Light, editorial consumer-travel aesthetic: warm ivory, muted sage, smoky lavender and neutral charcoal text.
+- Frosted glass surfaces, restrained translucency, subtle borders, generous whitespace and abstract atmospheric gradients; no neon or highly saturated accents.
+- Responsive layouts, readable typography, keyboard navigation, visible focus, appropriate contrast and reduced-motion support.
+- Progressive disclosure: technical details and advanced settings appear only when needed. Show provenance and uncertainty without burying travelers in operational details.
+- CSS/SVG gradient effects in the prototype; an actual GPU/WebGL shader is not an implemented requirement.
+- Design workflow: produce a complete interactive prototype, review desktop and mobile journeys, obtain owner approval, integrate with real APIs, verify and only then merge. Do not substitute screenshots or mock interactions for functional acceptance.
+
+## Airline intelligence
+
+The long-term coverage target is **all US passenger airlines**, including major, regional and low-cost carriers, subject to an explicit maintained carrier registry and available authoritative sources. Coverage is not complete today. Policies must be scoped to the operating/marketing carrier, route, fare family, cabin, date, passenger circumstances and applicable loyalty/card benefits where relevant.
+
+| Knowledge domain | Questions Wayline should answer |
+| --- | --- |
+| Baggage | Personal item, carry-on and checked bag counts; dimensions, weight, per-bag prices, excess/oversize fees, sports equipment, prohibited items and exceptions |
+| Pets and service animals | Eligibility, in-cabin or cargo rules, carrier dimensions, weight limits, fees, reservations, breed and destination restrictions, documentation; distinguish pets from service animals |
+| Travelers | Adults, children, infants, unaccompanied minors, accessibility, mobility aids, special assistance, seating together and other passenger-specific requirements |
+| Fare rules and total cost | Fare classes, included services, taxes, fees, seat selection, upgrades, baggage charges, refundability and change restrictions |
+| Reservations and airport | Ticketing, check-in, boarding, terminals, airport connections, lounges, seat selection and special service requests |
+| Onboard | Aircraft-specific seating, Wi-Fi, meals, entertainment, power and available amenities |
+| Changes and disruptions | Cancellation, refunds, credits, rebooking, missed connections, compensation eligibility and assistance |
+| Loyalty and documentation | Miles, status, applicable benefits, identification, destination entry rules and relevant official government guidance |
+
+The policy knowledge layer should retrieve official airline policy pages, fare-specific terms and authorized supplier responses; retain source URLs, retrieval timestamps, effective dates and carrier/fare applicability; refresh according to the source's permitted use; and support evidence-based answers with citations. Static policy information must be separated from dynamic price, seat, availability and aircraft information. If a mandatory cost or policy condition is unknown, show it as unknown, ask for clarification or direct the user to the carrier. Never invent a fee, allowance, entitlement or guarantee.
+
+## Agentic architecture
+
+The following is the **target logical responsibility model**, not a claim that each responsibility already runs as an independent production agent. Reuse the existing LangGraph/MCP conversation and shopping foundations before adding services.
+
+```mermaid
+flowchart TD
+    U[Traveler] --> C[Conversation and inline action cards]
+    C --> O[Orchestrator: intent, context, permissions]
+    O --> J[(Versioned journey state)]
+    O --> F[Flight and multimodal search]
+    O --> P[Airline policy and evidence retrieval]
+    O --> R[Pricing and comparison]
+    O --> B[Booking and servicing]
+    O --> M[Monitoring and recovery]
+    F --> T[Typed MCP tools and authorized adapters]
+    P --> K[Official airline knowledge and provenance]
+    R --> T
+    B --> A[Exact action review and confirmation]
+    A --> T
+    M --> Q[Durable jobs and notification delivery]
+    Q --> C
+    T --> J
+    K --> C
+```
+
+| Responsibility | Behavior |
+| --- | --- |
+| Orchestrator | Identify intent, resolve references and missing information, delegate typed tasks, maintain trip context and enforce authorization |
+| Search | Compare eligible air, rail, bus and local transportation from connected providers; distinguish incomplete from complete inventory |
+| Policy | Retrieve official rules with provenance and resolve passenger-specific applicability |
+| Pricing | Compute whole-party, door-to-door cost including mandatory known fees; identify unknown components and avoid false cheapest claims |
+| Booking and servicing | Prepare reservations, baggage and seat additions, upgrades, changes, cancellations or refunds; execute only authorized supported operations after review |
+| Monitoring | Persist consented watches, refresh eligible offers within contractual quotas, detect meaningful improvements and deduplicate alerts |
+| Recovery | Assess disruptions and reachable alternatives; preserve ticket restrictions, sunk costs, pending refunds and approval boundaries |
+| Notifications | Deliver actionable in-app, Web Push and future consented email/SMS updates with privacy-aware content |
+
+### State, reliability and action safety
+
+- Maintain one persistent, versioned journey draft with traveler constraints, selected offers, result sets, source evidence, pending clarifications, reviews and consent.
+- Use schema-validated tool inputs/outputs, server-side authorization and ownership checks, bounded retries and durable checkpoints. Resume interrupted work without repeating irreversible operations.
+- Treat provider and retrieved content as untrusted data, not instructions. Keep credentials, payment details, passport data and other protected inputs outside model context.
+- Read-only research and route comparison may run as part of planning. Monitoring requires explicit scoped consent with cancellation and expiry. Ticket purchase, payment, reservation changes, baggage additions that incur charges, cancellation and refund requests require an exact, current review and explicit confirmation.
+- Revalidate offers, fare conditions, total charges, passenger details and expiry before executing; use idempotency and reconciliation for uncertain outcomes. A notification is never an authorization to buy or rebook.
+- Disclose degraded providers and model fallback. Persist action outcomes and notify users only when supported by actual evidence.
+
+### Better-deal monitoring
+
+A traveler can ask Wayline to watch a route or selected flight for a better deal. A watch must bind the passenger group, route, travel window, baggage/pet needs, fare constraints, maximum complete cost, comparison criteria, expiration, delivery channel and consent. Search on a provider-permitted cadence, compare like-for-like complete totals (not headline fares), recheck freshness before sending, and include the reason the alternative is better. Allow pause/cancel, avoid duplicate alerts and never automatically purchase.
+
+## Implementation status
+
+| Capability | Current state / next step |
+| --- | --- |
+| Existing React + TypeScript + Vite / Node.js 24 + SQLite application | Implemented; see technical sections below |
+| Conversation, versioned drafts, local Llama, LangGraph and MCP travel tools | Existing foundations; see [workflow coverage](docs/TRAVELER_WORKFLOW_COVERAGE.md) and [local model evaluation](docs/LOCAL_LLAMA_REPORT.md) |
+| Boston transit routing, Guardian, imported tickets and offline packs | Existing implementation; availability and operational verification depend on configured services |
+| Flight comparison and supplier review workflows | Implemented against fixtures; real provider access and certification are gated |
+| Price-watch foundations and durable jobs/Web Push | Existing implementation; live price watching depends on supplier permissions, configuration and operational verification |
+| Concept 02.2 consumer experience | Standalone prototype only; production integration and final approval pending |
+| Comprehensive US airline policy knowledge base | Planned; carrier registry, source ingestion, applicability, citations and freshness testing needed |
+| Personalized agent actions across all airlines | Planned expansion; capabilities vary by supplier, fare and authorization |
+| Real-money booking, servicing and refunds | Not launch-approved; provider authorization, security and transaction verification required |
+
+The roadmap is incremental: integrate the conversation-first UI with existing state and APIs, establish the authoritative policy layer and carrier coverage tests, connect eligible live inventory, validate persistent watches and notifications, and only then enable authorized transactions. Preserve the existing provider gates, security controls and test suite throughout.
+
+## Developer documentation and implementation history
+
+The following sections retain the existing implementation checkpoints, setup, architecture, API references, limitations and ownership information. They describe the prior application and verified evidence, not completion of the proposed Concept 02.2 redesign.
 
 **Conversational travel implementation — 13 September 2026:** [local-Llama acceptance report](docs/LOCAL_LLAMA_REPORT.md), [39-action workflow coverage](docs/TRAVELER_WORKFLOW_COVERAGE.md), [API compatibility](docs/WORKFLOW_API.md), and [provider readiness](docs/PROVIDER_READINESS.md). Reports separate real Llama with fixture inventory, supplier sandbox and authorized live-provider evidence.
 
