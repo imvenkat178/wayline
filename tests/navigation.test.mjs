@@ -6,6 +6,7 @@ test("resolveHash recognizes every known nav page and the special watch route", 
   for (const [page] of nav) {
     assert.deepEqual(resolveHash(page), { page, offline: false, recognized: true });
   }
+  assert.deepEqual(resolveHash("saved"), { page: "saved", offline: false, recognized: true });
   assert.deepEqual(resolveHash("watch"), { page: "watch", offline: false, recognized: true });
 });
 
