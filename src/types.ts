@@ -10,7 +10,7 @@ export type Mode =
   | "drive"
   | "rideshare";
 export type Page =
-  "plan" | "journey" | "wallet" | "inbox" | "trips" | "commute" | "profile" | "lab" | "watch" | "assistant";
+  "plan" | "journey" | "wallet" | "inbox" | "trips" | "commute" | "profile" | "lab" | "watch" | "assistant" | "saved";
 export type Risk = "low" | "moderate" | "high";
 export interface Preferences {
   priority: string;
