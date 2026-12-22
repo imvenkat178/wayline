@@ -82,6 +82,8 @@ export default function JourneyPage() {
           </p>
         </div>
         <div className="button-row">
+          <Button icon="spark" onClick={() => {setActive(j);openAgent();}}>Continue with AI</Button>
+          <Button icon="ticket" onClick={()=>navigate("wallet")}>Ticket wallet</Button>
           <Button icon="share" onClick={() => setModal("share")}>
             Share trip
           </Button>
