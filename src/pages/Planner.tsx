@@ -39,6 +39,8 @@ export default function Planner() {
   const { busy: searching, error: searchError, run: runSearch } = useAsync();
   const [filters, setFilters] = useState(false),
     [special, setSpecial] = useState<"airport" | "group" | null>(null);
+  const [planningMode, setPlanningMode] = useState<"ai" | "search">(result ? "search" : "ai");
+  const [tripPrompt, setTripPrompt] = useState("");
   const [shortcuts, setShortcuts] = useState<SavedItem[]>([]);
   const started = useRef(false);
 
@@ -83,20 +85,20 @@ export default function Planner() {
     });
   return (
     <>
-      <div className="planning-board consumer-hero">
-        <div className="consumer-hero-art" aria-hidden="true">
-          <div className="shader-orb shader-orb-one" />
-          <div className="shader-orb shader-orb-two" />
-          <div className="shader-orb shader-orb-three" />
-          <div className="shader-ribbon" />
-        </div>
-        <div className="consumer-hero-copy">
-          <span className="consumer-kicker"><Icon name="route" size={17}/> THE WORLD IS YOURS</span>
-          <h1>Go further.<br/><span>Spend less.</span></h1>
-          <p>One place to discover smarter routes, compare your options and plan every step of your journey.</p>
-          <button type="button" className="consumer-ai-link" onClick={()=>openAgent()}><Icon name="spark" size={19}/> Plan with AI <Icon name="arrow" size={17}/></button>
-          <div className="consumer-mode-caption"><Icon name="train" size={18}/> Train <Icon name="bus" size={18}/> Bus <Icon name="route" size={18}/> Mixed routes</div>
-        </div>
+      <div className="concept-hero">
+        <div className="concept-hero-art" aria-hidden="true"><div className="concept-cloud cloud-a"/><div className="concept-cloud cloud-b"/><div className="concept-cloud cloud-c"/><svg viewBox="0 0 1200 500" preserveAspectRatio="none"><path d="M-40 280 C 250 5, 400 65, 650 210 S 1050 420,1240 240" fill="none" stroke="#fff" strokeOpacity=".31" strokeWidth="2"/></svg></div>
+        <span className="concept-kicker">TRAVEL, ON YOUR TERMS</span>
+        <h1>Somewhere <em>better.</em></h1>
+        <p className="concept-intro">Tell Wayline where you want to go. Build a trip together, or search for a route yourself.</p>
+        <div className="concept-composer">
+          <div className="concept-switch" aria-label="Planning method">
+            <button type="button" aria-pressed={planningMode==="ai"} onClick={()=>setPlanningMode("ai")}><Icon name="spark" size={17}/> Plan with AI</button>
+            <button type="button" aria-pressed={planningMode==="search"} onClick={()=>setPlanningMode("search")}><Icon name="search" size={17}/> Find a route</button>
+          </div>
+          {planningMode==="ai" ? <><form className="concept-prompt" onSubmit={e=>{e.preventDefault();openAgent(tripPrompt.trim());}}>
+            <textarea aria-label="Describe your trip" placeholder="I want to travel from Los Angeles to San Jose tomorrow for under $70…" rows={2} value={tripPrompt} onChange={e=>setTripPrompt(e.target.value)} maxLength={2000}/>
+            <Button kind="primary" icon="arrow" type="submit">Start planning</Button>
+          </form><div className="concept-chips">{["Find a trip under $70","Find the fastest way there","Plan a weekend away"].map(q=><button type="button" key={q} onClick={()=>setTripPrompt(q)}>{q}</button>)}</div></> :
       <div className="planner-panel">
         <form
           onSubmit={(e) => {
@@ -306,9 +308,12 @@ export default function Planner() {
             </Button>
           <p className="consumer-search-note">{searchInput.mode === "sample" ? "Demo routes · illustrative prices, not bookable fares" : "Connected schedules · fares may be unavailable"}</p>
         </form>
+      </div>}
+          <div className="concept-composer-foot"><span>Rail, road and air · availability varies by provider</span><button type="button" onClick={()=>{setPlanningMode("search");setFilters(true);}}><Icon name="filter" size={15}/> Trip preferences</button></div>
+        </div>
       </div>
-      </div>
-      <div className="shortcuts">
+      {planningMode==="ai" && !result && <section className="concept-inspiration"><div className="concept-section-heading"><div><span className="concept-kicker">A LITTLE INSPIRATION</span><h2>Where next?</h2></div><p>Start with an idea. Explore the possibilities.</p></div><div className="concept-destinations">{[{city:"San Jose",origin:"Los Angeles",caption:"California coast",tone:"sage"},{city:"New York",origin:"Boston",caption:"The Northeast",tone:"sand"},{city:"Savannah",origin:"Atlanta",caption:"A slower weekend",tone:"blue"}].map(d=><button type="button" key={d.city} className="concept-destination" onClick={()=>openAgent("Find a trip from "+d.origin+" to "+d.city)}><div className={"concept-landscape "+d.tone}><svg viewBox="0 0 320 120" preserveAspectRatio="none" aria-hidden="true"><circle cx="252" cy="18" r="25" fill="#ede6d7"/><path d="M0 83 Q65 5 127 65 T250 31 T320 67 V120 H0Z" fill="currentColor" opacity=".55"/><path d="M0 108 Q85 57 174 102 T320 85 V120 H0Z" fill="currentColor" opacity=".85"/><path d="M-10 133 Q120 68 330 53" fill="none" stroke="#f4efe3" strokeWidth="3" opacity=".8"/></svg></div><div className="concept-dest-body"><div><b>{d.city}</b><small>{d.origin} · {d.caption}</small></div><span><Icon name="arrow" size={18}/></span></div></button>)}</div></section>}
+      <div className="shortcuts" hidden={planningMode==="ai"}>
         <span>{t("planner.quickRoutes")}</span>
         {shortcuts.slice(0, 4).map((s) => (
           <Button
@@ -337,7 +342,7 @@ export default function Planner() {
         <Button icon="refresh" disabled={searching} onClick={() => void runSearch(() => search())}>Retry search</Button>
       </div></Notice>}
       {result?.warning && <Notice tone="amber">{result.warning}</Notice>}
-      {(result || searching) && <div className="results-layout" id="travel-results" aria-live="polite">
+      {planningMode==="search" && (result || searching) && <div className="results-layout" id="travel-results" aria-live="polite">
         <section>
           <div className="section-title">
             <div>
@@ -484,8 +489,8 @@ export default function Planner() {
           )}
         </aside>
       </div>}
-      <div className="consumer-feature-row"><button type="button" onClick={()=>openAgent()}><Icon name="spark"/><span><b>Plan with AI</b><small>Tell us what matters to you.</small></span><Icon name="arrow"/></button><button type="button" onClick={()=>navigate("trips")}><Icon name="ticket"/><span><b>My trips</b><small>Keep your journeys together.</small></span><Icon name="arrow"/></button><button type="button" onClick={()=>navigate("journey")}><Icon name="shield"/><span><b>Travel with confidence</b><small>Follow a saved journey.</small></span><Icon name="arrow"/></button></div>
-      <ComparisonPlanner key={boot.user.id} />
+      <div className="consumer-feature-row" hidden={planningMode==="ai"}><button type="button" onClick={()=>openAgent()}><Icon name="spark"/><span><b>Plan with AI</b><small>Tell us what matters to you.</small></span><Icon name="arrow"/></button><button type="button" onClick={()=>navigate("trips")}><Icon name="ticket"/><span><b>My trips</b><small>Keep your journeys together.</small></span><Icon name="arrow"/></button><button type="button" onClick={()=>navigate("journey")}><Icon name="shield"/><span><b>Travel with confidence</b><small>Follow a saved journey.</small></span><Icon name="arrow"/></button></div>
+      <details className="concept-flight-disclosure"><summary>Compare flights separately</summary><ComparisonPlanner key={boot.user.id} /></details>
       <details className="consumer-service-status"><summary>Travel data & service availability</summary><ServiceStatus/></details>
       {review&&<Modal title="Review new trip" onClose={()=>setReview(null)}><ActionReview action={review} onApplied={()=>{setReview(null);navigate('journey');}}/></Modal>}
       {special === "airport" && (
