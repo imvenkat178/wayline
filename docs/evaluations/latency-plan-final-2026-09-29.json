@@ -1,0 +1,460 @@
+{
+  "startedAt": "2026-09-29T21:38:48.338Z",
+  "model": "llama3.1:8b-instruct-q4_K_M",
+  "validationClass": "real local Llama; isolated HTTP application with fixture inventory",
+  "pollMs": 100,
+  "rows": [
+    {
+      "repeat": 1,
+      "input": "Show my traveler profiles",
+      "expected": "manage_travelers",
+      "actual": [
+        "manage_travelers"
+      ],
+      "pass": true,
+      "wallMs": 4392,
+      "queueMs": 12,
+      "modelMs": 4327,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 1,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 4317298300,
+        "loadDurationNs": 4567800,
+        "promptEvalDurationNs": 1685488000,
+        "generationDurationNs": 2611450000,
+        "cachedPromptTokens": 1907,
+        "promptTokens": 1937,
+        "outputTokens": 19,
+        "numCtx": 8192,
+        "latencyMs": 4327
+      }
+    },
+    {
+      "repeat": 1,
+      "input": "Set the trip budget to $120",
+      "expected": "update_constraints",
+      "actual": [
+        "update_constraints"
+      ],
+      "pass": true,
+      "wallMs": 4999,
+      "queueMs": 5,
+      "modelMs": 4953,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 2,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 4935047000,
+        "loadDurationNs": 11023000,
+        "promptEvalDurationNs": 1149877000,
+        "generationDurationNs": 3634323000,
+        "cachedPromptTokens": 2134,
+        "promptTokens": 2159,
+        "outputTokens": 28,
+        "numCtx": 8192,
+        "latencyMs": 4953
+      }
+    },
+    {
+      "repeat": 1,
+      "input": "What if I leave two hours later?",
+      "expected": "branch_scenario",
+      "actual": [
+        "branch_scenario"
+      ],
+      "pass": true,
+      "wallMs": 4087,
+      "queueMs": 4,
+      "modelMs": 4010,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 1,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 4006161100,
+        "loadDurationNs": 5529000,
+        "promptEvalDurationNs": 838671000,
+        "generationDurationNs": 3093477000,
+        "cachedPromptTokens": 1927,
+        "promptTokens": 1941,
+        "outputTokens": 21,
+        "numCtx": 8192,
+        "latencyMs": 4010
+      }
+    },
+    {
+      "repeat": 1,
+      "input": "Which existing option is cheapest?",
+      "expected": "compare_options",
+      "actual": [
+        "compare_options"
+      ],
+      "pass": true,
+      "wallMs": 3475,
+      "queueMs": 5,
+      "modelMs": 3432,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 3428389200,
+        "loadDurationNs": 5064900,
+        "promptEvalDurationNs": 670299000,
+        "generationDurationNs": 2733788000,
+        "cachedPromptTokens": 1927,
+        "promptTokens": 1939,
+        "outputTokens": 19,
+        "numCtx": 8192,
+        "latencyMs": 3432
+      }
+    },
+    {
+      "repeat": 1,
+      "input": "Download my itinerary PDF",
+      "expected": "export_pdf",
+      "actual": [
+        "export_pdf"
+      ],
+      "pass": true,
+      "wallMs": 3357,
+      "queueMs": 5,
+      "modelMs": 3279,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 1,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 3275083000,
+        "loadDurationNs": 6195200,
+        "promptEvalDurationNs": 628755000,
+        "generationDurationNs": 2620688000,
+        "cachedPromptTokens": 1927,
+        "promptTokens": 1937,
+        "outputTokens": 17,
+        "numCtx": 8192,
+        "latencyMs": 3279
+      }
+    },
+    {
+      "repeat": 1,
+      "input": "I need to cancel the supplier order",
+      "expected": "cancel_ticket",
+      "actual": [
+        "cancel_ticket"
+      ],
+      "pass": true,
+      "wallMs": 3615,
+      "queueMs": 4,
+      "modelMs": 3582,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 1,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 3578950300,
+        "loadDurationNs": 5219800,
+        "promptEvalDurationNs": 718921000,
+        "generationDurationNs": 2833398000,
+        "cachedPromptTokens": 1927,
+        "promptTokens": 1940,
+        "outputTokens": 20,
+        "numCtx": 8192,
+        "latencyMs": 3582
+      }
+    },
+    {
+      "repeat": 1,
+      "input": "Import my train ticket",
+      "expected": "manage_tickets",
+      "actual": [
+        "manage_tickets"
+      ],
+      "pass": true,
+      "wallMs": 2962,
+      "queueMs": 4,
+      "modelMs": 2903,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 2899852900,
+        "loadDurationNs": 4921700,
+        "promptEvalDurationNs": 545931000,
+        "generationDurationNs": 2332631000,
+        "cachedPromptTokens": 1927,
+        "promptTokens": 1937,
+        "outputTokens": 17,
+        "numCtx": 8192,
+        "latencyMs": 2903
+      }
+    },
+    {
+      "repeat": 1,
+      "input": "Show my emergency contacts",
+      "expected": "manage_contacts",
+      "actual": [
+        "manage_contacts"
+      ],
+      "pass": true,
+      "wallMs": 3263,
+      "queueMs": 8,
+      "modelMs": 3110,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 3107458200,
+        "loadDurationNs": 8917300,
+        "promptEvalDurationNs": 615362000,
+        "generationDurationNs": 2459116000,
+        "cachedPromptTokens": 1927,
+        "promptTokens": 1937,
+        "outputTokens": 17,
+        "numCtx": 8192,
+        "latencyMs": 3110
+      }
+    },
+    {
+      "repeat": 2,
+      "input": "Show my traveler profiles",
+      "expected": "manage_travelers",
+      "actual": [
+        "manage_travelers"
+      ],
+      "pass": true,
+      "wallMs": 3267,
+      "queueMs": 5,
+      "modelMs": 3229,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 1,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 3218199200,
+        "loadDurationNs": 5385700,
+        "promptEvalDurationNs": 458255000,
+        "generationDurationNs": 2737894000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1937,
+        "outputTokens": 18,
+        "numCtx": 8192,
+        "latencyMs": 3229
+      }
+    },
+    {
+      "repeat": 2,
+      "input": "Set the trip budget to $120",
+      "expected": "update_constraints",
+      "actual": [
+        "update_constraints"
+      ],
+      "pass": true,
+      "wallMs": 4697,
+      "queueMs": 7,
+      "modelMs": 4656,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 2,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 4650121700,
+        "loadDurationNs": 11212600,
+        "promptEvalDurationNs": 881727000,
+        "generationDurationNs": 3627570000,
+        "cachedPromptTokens": 2145,
+        "promptTokens": 2159,
+        "outputTokens": 28,
+        "numCtx": 8192,
+        "latencyMs": 4656
+      }
+    },
+    {
+      "repeat": 2,
+      "input": "What if I leave two hours later?",
+      "expected": "branch_scenario",
+      "actual": [
+        "branch_scenario"
+      ],
+      "pass": true,
+      "wallMs": 3860,
+      "queueMs": 6,
+      "modelMs": 3794,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 1,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 3791819500,
+        "loadDurationNs": 9540000,
+        "promptEvalDurationNs": 755496000,
+        "generationDurationNs": 2948905000,
+        "cachedPromptTokens": 1927,
+        "promptTokens": 1941,
+        "outputTokens": 21,
+        "numCtx": 8192,
+        "latencyMs": 3794
+      }
+    },
+    {
+      "repeat": 2,
+      "input": "Which existing option is cheapest?",
+      "expected": "compare_options",
+      "actual": [
+        "compare_options"
+      ],
+      "pass": true,
+      "wallMs": 17880,
+      "queueMs": 5,
+      "modelMs": 3288,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 3286190700,
+        "loadDurationNs": 8272600,
+        "promptEvalDurationNs": 618153000,
+        "generationDurationNs": 2641278000,
+        "cachedPromptTokens": 1927,
+        "promptTokens": 1939,
+        "outputTokens": 19,
+        "numCtx": 8192,
+        "latencyMs": 3288
+      }
+    },
+    {
+      "repeat": 2,
+      "input": "Download my itinerary PDF",
+      "expected": "export_pdf",
+      "actual": [
+        "export_pdf"
+      ],
+      "pass": true,
+      "wallMs": 3446,
+      "queueMs": 6,
+      "modelMs": 3410,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 1,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 3406354800,
+        "loadDurationNs": 5996500,
+        "promptEvalDurationNs": 732037000,
+        "generationDurationNs": 2649237000,
+        "cachedPromptTokens": 1927,
+        "promptTokens": 1937,
+        "outputTokens": 17,
+        "numCtx": 8192,
+        "latencyMs": 3410
+      }
+    },
+    {
+      "repeat": 2,
+      "input": "I need to cancel the supplier order",
+      "expected": "cancel_ticket",
+      "actual": [
+        "cancel_ticket"
+      ],
+      "pass": true,
+      "wallMs": 4534,
+      "queueMs": 7,
+      "modelMs": 4485,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 1,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 4479329900,
+        "loadDurationNs": 9086200,
+        "promptEvalDurationNs": 834127000,
+        "generationDurationNs": 3608964000,
+        "cachedPromptTokens": 1927,
+        "promptTokens": 1940,
+        "outputTokens": 20,
+        "numCtx": 8192,
+        "latencyMs": 4485
+      }
+    },
+    {
+      "repeat": 2,
+      "input": "Import my train ticket",
+      "expected": "manage_tickets",
+      "actual": [
+        "manage_tickets"
+      ],
+      "pass": true,
+      "wallMs": 3860,
+      "queueMs": 7,
+      "modelMs": 3697,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 3691276600,
+        "loadDurationNs": 10874800,
+        "promptEvalDurationNs": 714466000,
+        "generationDurationNs": 2927518000,
+        "cachedPromptTokens": 1927,
+        "promptTokens": 1937,
+        "outputTokens": 17,
+        "numCtx": 8192,
+        "latencyMs": 3697
+      }
+    },
+    {
+      "repeat": 2,
+      "input": "Show my emergency contacts",
+      "expected": "manage_contacts",
+      "actual": [
+        "manage_contacts"
+      ],
+      "pass": true,
+      "wallMs": 3647,
+      "queueMs": 7,
+      "modelMs": 3552,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 3549779200,
+        "loadDurationNs": 5587900,
+        "promptEvalDurationNs": 837507000,
+        "generationDurationNs": 2687284000,
+        "cachedPromptTokens": 1927,
+        "promptTokens": 1937,
+        "outputTokens": 17,
+        "numCtx": 8192,
+        "latencyMs": 3552
+      }
+    }
+  ],
+  "codeHashes": {
+    "server/domain/conversationExecution.mjs": "0955500356ca382cb21f77712f3422f20e970715b3510d861d098d8efe09471f",
+    "server/domain/resolveSurfaceCommand.mjs": "105d5b1ebc647446896e1850168feff85b2fed3b50ab1d20f3d5acc53dc5e84c",
+    "server/jobWorkers.mjs": "9d475146331af8c196b0a4bbf57a577c3163ce68258f76478b39afb545558369",
+    "server/server.mjs": "46f3d85044d52340064ae519c60d4f4d4601cefd2bd48f11c2f2a1348eb7371f",
+    "server/jobs.mjs": "c8fea20539b4bc13fa9b082ab597de8a6833f91d5356216898ccc3decf022ed6",
+    "server/domain/conversationPlanner.mjs": "8e273a17d080433a1cec58f56873c3a9d87a9f1e4bf0dbea0bb5b3f6ee5f3b09",
+    "server/domain/intentVerifier.mjs": "f7e1df92cff70e069794fe6aa4ec4c7847c68a9c1fb20152b7e711b9982f896f",
+    "server/adapters/llm.mjs": "159b027388899767d5b63c75237d3f9590a10283d417f228118017c6297f39a0"
+  },
+  "finishedAt": "2026-09-29T21:40:04.115Z",
+  "summary": {
+    "passed": 16,
+    "total": 16,
+    "modelCalls": 18,
+    "promptTokens": 31454,
+    "outputTokens": 315
+  },
+  "codeUnchanged": true,
+  "pass": true
+}

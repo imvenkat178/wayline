@@ -3,18 +3,19 @@ import type {
   Bootstrap,
   Journey,
   Page,
-  SearchInput,
-  SearchResult,
   ParsedRequest,
   Alert,
 } from "./types";
 import { AppContext, defaultPreferences } from "./context";
+import { appState, useAppState } from "./state/appState";
 import { nav, resolveHash } from "./routes";
 import { isNotificationAllowed, notificationContent } from "./notifications";
 import { api, setCsrf, time, readable } from "./api";
 import { Icon, Button, Badge, Notice, Empty, Section, ThemeToggle } from "./components/ui";
 import { useT } from "./useT";
 import { t as translate, type Locale } from "./i18n";
+const TextTracking = lazy(() => import('./pages/TextTracking'));
+const TextLocation = lazy(() => import('./pages/TextLocation'));
 const AssistantPage = lazy(() => import("./pages/Assistant"));
 import { lockOffline, refreshUnlockedOffline } from "./offline";
 import type { Ticket } from "./types";
@@ -47,21 +48,16 @@ function navLabels(locale: Locale) {
   return nav.map(([page]) => translate(locale, NAV_KEYS[page]));
 }
 
+const { setBoot, setPage, setJourneys, setActive, setResult, setSearchInput } = appState.store.getState();
+
 export default function App() {
-  const [boot, setBoot] = useState<Bootstrap | null>(null),
-    [page, setPage] = useState<Page>("assistant"),
-    [journeys, setJourneys] = useState<Journey[]>([]),
-    [active, setActive] = useState<Journey | null>(null),
-    [result, setResult] = useState<SearchResult | null>(null),
-    [searchInput, setSearchInput] = useState<SearchInput>({
-      from: "la",
-      to: "sj",
-      departure: new Date(Date.now() + 24 * 3600000).toISOString(),
-      travelers: 1,
-      bags: 0,
-      mode: "sample",
-      preferences: defaultPreferences,
-    });
+  // Shared app state lives in the Zustand store (src/state/appState.ts, ROADMAP G12.3).
+  const boot = useAppState((s) => s.boot),
+    page = useAppState((s) => s.page),
+    journeys = useAppState((s) => s.journeys),
+    active = useAppState((s) => s.active),
+    result = useAppState((s) => s.result),
+    searchInput = useAppState((s) => s.searchInput);
   const [error, setError] = useState(""),
     [toast, setToast] = useState(""),
     [prompt, setPrompt] = useState(""),
@@ -70,6 +66,7 @@ export default function App() {
     [online, setOnline] = useState(navigator.onLine);
   const [shared, setShared] = useState<SharedJourney | null>(null),
     [shareError, setShareError] = useState("");
+  const [routeHash, setRouteHash] = useState(location.hash);
   const shareToken = new URLSearchParams(location.search).get("share");
   const notificationSeen = useRef(new Set<string>());
   const initial = useRef(false);
@@ -150,6 +147,7 @@ export default function App() {
   // every field reflects the new identity, not just `user`.
   const switchIdentity = useCallback((next: { user: Bootstrap["user"]; csrf: string }) => {
     lockOffline();
+    void appState.switchOwner(next.user.id);
     sessionEpoch.current += 1;
     const epoch = sessionEpoch.current;
     setCsrf(next.csrf);
@@ -166,6 +164,15 @@ export default function App() {
     // the full re-fetch below is slow or fails -- refined into the authoritative full Bootstrap
     // as soon as that resolves.
     setBoot((prev) => (prev ? { ...prev, user: next.user } : prev));
+    try {
+      const pending = sessionStorage.getItem('wayline.pending-conversation');
+      if(next.user.registered && pending?.startsWith('#assistant?') && new URLSearchParams(pending.split('?')[1]).get('conversation')) {
+        sessionStorage.removeItem('wayline.pending-conversation');
+        history.replaceState({},'',pending);
+        setRouteHash(pending);
+        setPage('assistant');
+      }
+    } catch { /* Optional navigation memory; ownership is still checked by the API. */ }
     void api<Bootstrap>("/bootstrap")
       .then((fresh) => {
         if (sessionEpoch.current !== epoch) return; // identity changed again while this was in flight
@@ -177,6 +184,7 @@ export default function App() {
   }, []);
   useEffect(() => {
     if (initial.current) return;
+    if (routeHash.startsWith('#text-map?') || routeHash.startsWith('#text-location?')) return;
     initial.current = true;
     if (resolveHash(location.hash.slice(1)).offline) {
       setOfflineView(true);
@@ -213,22 +221,27 @@ export default function App() {
         }));
         await refresh();
         const current = location.hash.slice(1);
-        const match = resolveHash(current);
+        // The page and search form this account left open last time, if it is the same account.
+        // A hash in the address bar (a link, Back, a bookmark) still wins over the saved page.
+        const restored = await appState.restore(data.user.id);
+        const match = resolveHash(current || restored.page || "");
         setPage(match.page);
         if (match.offline) setOfflineView(true);
         // A direct link or refresh landed on a hash that matches no known route: show the
         // fallback page (already set above) but also correct the address bar to match what's
         // actually on screen, instead of leaving it pointing at a route that doesn't exist.
-        if (current && !match.recognized) history.replaceState({}, "", `#${match.page}`);
+        if ((current && !match.recognized) || (!current && restored.page))
+          history.replaceState({}, "", `#${match.page}`);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Wayline could not start.");
       }
     })();
-  }, []);
+  }, [routeHash]);
   useEffect(() => {
     const on = () => setOnline(true),
       off = () => setOnline(false),
       back = () => {
+        setRouteHash(location.hash);
         // Shared with the initial-load handler so Back/Forward, a direct link and a refresh
         // all agree on what a given hash means -- including entering/leaving offline view,
         // which previously had no popstate handling at all (offlineView was only ever set to
@@ -242,10 +255,12 @@ export default function App() {
     window.addEventListener("online", on);
     window.addEventListener("offline", off);
     window.addEventListener("popstate", back);
+    window.addEventListener("hashchange", back);
     return () => {
       window.removeEventListener("online", on);
       window.removeEventListener("offline", off);
       window.removeEventListener("popstate", back);
+      window.removeEventListener("hashchange", back);
     };
   }, []);
   useEffect(() => {
@@ -321,6 +336,10 @@ export default function App() {
       "Preferences applied. Review departure and arrival times in your device time zone, then search.",
     );
   };
+  const trackingToken = routeHash.startsWith('#text-map?') ? new URLSearchParams(routeHash.split('?')[1]).get('token') : null;
+  if (trackingToken) return <Suspense fallback={<p role="status">Opening tracking…</p>}><TextTracking token={trackingToken}/></Suspense>;
+  const locationToken = routeHash.startsWith('#text-location?') ? new URLSearchParams(routeHash.split('?')[1]).get('token') : null;
+  if (locationToken) return <Suspense fallback={<p role="status">Opening location sharing…</p>}><TextLocation token={locationToken}/></Suspense>;
   if (shareToken)
     return (
       <div className="shared-shell">
@@ -531,7 +550,7 @@ export default function App() {
               }
             >
               {page === "assistant" ? (
-                <AssistantPage initialPrompt={prompt} key={boot.user.id} />
+                <AssistantPage initialPrompt={prompt} key={boot.user.id+(routeHash.startsWith('#assistant?')?routeHash:'')} />
               ) : page === "plan" ? (
                 <Planner />
               ) : page === "journey" ? (

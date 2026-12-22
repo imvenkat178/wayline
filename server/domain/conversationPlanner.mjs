@@ -1,5 +1,5 @@
 import {clarificationAnswer} from './clarificationAnswer.mjs';
-import {verifyIntent,verificationGroup,needsIntentVerification} from './intentVerifier.mjs';
+import {verifyIntent,verificationGroup,needsIntentVerification,needsExportVerification,verifyExportInstructions} from './intentVerifier.mjs';
 import {protectConversationInput} from './conversationPrivacy.mjs';
 import { z } from 'zod';
 import { travelerActions, actionIds, modelPlanSchema } from '../../shared/travelerActions.mjs';
@@ -79,7 +79,9 @@ export async function planConversation(input, draft, context, provider, {signal}
     const plan=primary;
     if(plan.commands.length===1) plan.commands[0].text=input;
     if(plan.commands.some(c=>!input.includes(c.text))) throw Error('The model did not preserve the requested instruction.');
-    for(const instruction of plan.commands){if(!verificationGroup(instruction.op))continue;if(!needsIntentVerification(instruction)){verificationSkipped++;continue;}stage='verify-intent';modelCalls++;instruction.op=await verifyIntent(instruction,provider,{signal});observations.push({...provider.lastInference});if(signal?.aborted)throw signal.reason;}
+    let exportsVerified=false;
+    if(needsExportVerification(input,plan.commands)){stage='verify-outputs';modelCalls++;plan.commands=await verifyExportInstructions(input,provider,{signal});observations.push({...provider.lastInference});exportsVerified=true;if(signal?.aborted)throw signal.reason;}
+    for(const instruction of plan.commands){if(exportsVerified)continue;if(!verificationGroup(instruction.op))continue;if(!needsIntentVerification(instruction)){verificationSkipped++;continue;}stage='verify-intent';modelCalls++;instruction.op=await verifyIntent(instruction,provider,{signal});observations.push({...provider.lastInference});if(signal?.aborted)throw signal.reason;}
     return {...plan,inference:{source:'llama',modelCalls,verificationSkipped,model:provider.model ?? provider.lastInference?.model,...provider.lastInference,latencyMs:Date.now()-started,totalDurationNs:observations.reduce((n,o)=>n+(o.totalDurationNs??0),0),promptTokens:observations.reduce((n,o)=>n+(o.promptTokens??0),0),outputTokens:observations.reduce((n,o)=>n+(o.outputTokens??0),0),loadDurationNs:observations.reduce((n,o)=>n+(o.loadDurationNs??0),0),promptEvalDurationNs:observations.reduce((n,o)=>n+(o.promptEvalDurationNs??0),0),generationDurationNs:observations.reduce((n,o)=>n+(o.generationDurationNs??0),0),cachedPromptTokens:observations.reduce((n,o)=>n+(o.cachedPromptTokens??0),0)}};
   } catch(error) {
     if(signal?.aborted) throw error;

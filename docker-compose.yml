@@ -28,6 +28,7 @@ services:
       DATA_DIR: /var/lib/wayline/data
       BACKUP_DIR: /var/lib/wayline/backups
       OTP_GRAPHQL_URL: http://otp:8080/otp/gtfs/v1
+      REDIS_URL: redis://redis:6379
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -36,6 +37,20 @@ services:
     depends_on:
       otp:
         condition: service_started
+      redis:
+        condition: service_healthy
+
+  # Shared cache for rate limits and provider lookups (ROADMAP G12.2). Holds only derived,
+  # expiring data, so it keeps nothing on disk.
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "volatile-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
   otp:
     image: opentripplanner/opentripplanner:2.10.0

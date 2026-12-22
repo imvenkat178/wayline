@@ -28,6 +28,7 @@ export interface WorkspaceCommand {
   patch?: Partial<Omit<TripConstraints, 'timezone' | 'preferences'>> & { preferences?: Partial<Preferences> };
   searchId?: string; setId?: string; optionIds?: string[]; legId?: string; replacementMode?: string;
   locked?: boolean; name?: string; scenarioId?: string;
+  reachedPlace?: string; maxExtraCents?: number; arrivalDeadline?: string;
 }
 export interface OptionReference { setId: string; optionId: string }
 export interface ChangeSummary { operation: string; changes: { label: string; before: string | number | boolean; after: string | number | boolean }[] }
@@ -50,7 +51,7 @@ export interface WorkspaceSnapshot {
   draft: TripDraft; sets: CandidateSet[];
   scenarios: { id: string; name: string; departure: string; summary: ChangeSummary['changes'] }[];
   shoppingSearches: FlightSearchProgress[]; savedComparison: { id: string; priceValidUntil: string } | null;
-  messages: (AgentResult & { id: string; status: string; protectedPanel?: TravelerActionId; documents?: {label:string;url:string}[]; workflowEvidence?: {label:string;value:string;source:string;url?:string|null;observedAt:string}[]; shoppingSearchId?: string; flightReview?: FlightReview; retryCommand?: WorkspaceCommand; setIds?: string[]; change?: ChangeSummary; comparison?: OptionReference[] })[];
+  messages: (AgentResult & { channel?:string; id: string; status: string; protectedPanel?: TravelerActionId; documents?: {label:string;url:string}[]; workflowEvidence?: {label:string;value:string;source:string;url?:string|null;observedAt:string}[]; shoppingSearchId?: string; flightReview?: FlightReview; retryCommand?: WorkspaceCommand; setIds?: string[]; change?: ChangeSummary; comparison?: OptionReference[] })[];
   execution?: { id: string; state: string; input: string; error?: string; inference?: { source: string; model?: string; reason?: string }; events: { sequence: number; type: string; message: string }[] } | null;
   journey: Journey | null;
 }

@@ -72,7 +72,8 @@ This exact two-terminal setup used to fail every mutating request (login, journe
 
 | Service | Role | Data |
 | --- | --- | --- |
-| `app` | Wayline server in production mode, non-root, health-checked on `/api/health/ready` (database, migrations and job workers; `/api/health/live` only confirms the process answers) | Volumes `wayline-data` (database, keys, VAPID keys) and `wayline-backups` |
+| `app` | Wayline server in production mode, non-root, health-checked on `/api/health/ready` (database, migrations, shared cache and job workers; `/api/health/live` only confirms the process answers) | Volumes `wayline-data` (database, keys, VAPID keys) and `wayline-backups` |
+| `redis` | Shared cache for rate limits and provider lookups (`REDIS_URL`), capped at 256 MB | None; it holds only expiring, derived data |
 | `otp` | OpenTripPlanner serving the saved Boston graph on the internal network | Volume `otp-graph` |
 | `otp-data`, `otp-build` | One-time setup jobs (profile `setup`), run with `docker compose run` | Volume `otp-graph` |
 
@@ -132,7 +133,8 @@ Configured integrations are not certified operational. The checkpoint has not be
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `src/pages/`                                               | Planner, Journey, Wallet, Trips, Inbox, Commute, Profile, Lab and Offline            |
 | `src/components/`                                          | Journey cards/map, assistant, scanner and shared UI                                  |
-| `src/App.tsx`, `src/context.tsx`, `src/api.ts`             | App shell, state and API client                                                      |
+| `src/App.tsx`, `src/context.tsx`, `src/api.ts`             | App shell, context hook and API client                                               |
+| `src/state/`                                               | Zustand app store; the page and trip search form persist per account in IndexedDB     |
 | `src/offline.ts`                                           | Encrypted IndexedDB snapshots                                                        |
 | `server/server.mjs`                                        | HTTP, sessions, CSRF, request limits, security headers and static serving            |
 | `server/router.mjs`, `server/journey-routes.mjs`           | API and journey operations                                                           |
@@ -142,7 +144,10 @@ Configured integrations are not certified operational. The checkpoint has not be
 | `server/domain/conversation*.mjs`, `shared/travelerActions.mjs` | Local-Llama action planning, execution, privacy guard and the shared action registry |
 | `server/backups.mjs`, `server/recovery.mjs`, `server/itineraryPdf.mjs` | Encrypted backups, disruption recovery and itinerary PDFs                  |
 | `server/domain/`                                           | Search, risk, state and assistant rules                                              |
-| `server/store.mjs`                                         | SQLite schema, encryption, ownership, versions, shares and retention                 |
+| `server/store.mjs`                                         | SQLite access, encryption, ownership, versions, shares and retention                 |
+| `server/migrations.mjs`, `scripts/db-migrate.mjs`          | Numbered schema migrations applied at startup; `npm run db:status` and `db:migrate`  |
+| `server/cache.mjs`                                         | Rate-limit counters and provider cache, in memory or shared through Redis            |
+| `server/openapi.mjs`, `server/api/`                        | OpenAPI 3.1 contract (`/api/openapi.json`) and request body validation               |
 | `server/guardian.mjs`, `server/records.mjs`                | Periodic evaluation and validation                                                   |
 | `server/jobs.mjs`                                          | Durable, leased, retried job/outbox queue backing Guardian's sweep and push delivery |
 | `server/push.mjs`                                          | Web Push: VAPID identity, subscription delivery, privacy-conscious notification text |
@@ -159,7 +164,7 @@ Configured integrations are not certified operational. The checkpoint has not be
 | `docs/original/`                                           | Unchanged original README, START_HERE and FREE_STACK                                 |
 | `docs/ORIGINAL_REQUIREMENTS.md`                            | Complete supplied feature document                                                   |
 
-React is the maintained UI source. Vite regenerates `standalone/`; do not maintain a second UI there. SQLite holds users, sessions, versioned records, shares and audit events. Deployment currently assumes one application instance with persistent disk.
+React is the maintained UI source. Vite regenerates `standalone/`; do not maintain a second UI there. SQLite holds users, sessions, versioned records, shares and audit events; its schema changes only through numbered migrations in `server/migrations.mjs`. With `REDIS_URL` set, rate limits and provider lookups are shared between app processes, but SQLite and the job queue still require one application instance with persistent disk. Moving to a managed PostgreSQL database is tracked in ROADMAP G12.5.
 
 ## API overview
 
@@ -253,3 +258,16 @@ The ZIP includes all source, lockfile, compiled frontend, public assets, tests, 
 ## Original materials and ownership
 
 Original documents are unchanged under `docs/original/`. Their historical claims may not describe this checkpoint; this README and current status documents describe the new work. No application open-source license has been selected. Dependencies retain their own licenses; select a project license before public redistribution.
+
+
+## Text Wayline (SMS pilot)
+
+Wayline can use its own Twilio number as a conversational Boston trip interface. Configure the SMS variables in [CONFIGURATION.md](docs/reference/CONFIGURATION.md), an HTTPS public origin and an approved Twilio sender. SMS is disabled by default; the current evidence is fixture testing, not live carrier delivery.
+
+Register/sign in, open Profile → Notifications → Text Wayline, and text the one-time linking message to the displayed number. Linking proves phone possession and enables replies. Choose **Continue by text** on the app conversation you want to use, or text **NEW** for a new trip. Text naturally to search or refine Boston routes. STATUS, MAP, BOARD, NEXT, ALTERNATIVES, CHEAPER and FASTER are shortcuts. START is reserved for opting back into replies; it never starts a trip.
+
+Enable actionable journey alerts separately in Profile. Details stay generic unless explicitly enabled. STOP immediately suppresses queued texts and revokes tracking links; START leaves proactive alerts off. Reverify phone possession after thirty days. MAP links expire after fifteen minutes and expose only limited provider vehicle evidence. Tickets, receipts, sharing and transaction requests open the authenticated app. Never send personal, authentication or payment values by text.
+
+All surfaces share the same agent and journey records. Unknown fares, stale tracking, missing boarding data and unapproved nationwide providers remain explicit. See [the complete 43-capability texting roadmap](docs/SMS_PILOT.md) for implemented and deferred behavior.
+
+Text Wayline also supports named conversation resume, stable labeled choices with MORE/DETAILS/COMPARE, recorded next-boarding and connection margins, reported-location missed-connection preparation, and per-trip text monitoring with quiet hours. See [the journey assistance release](docs/TEXT_WAYLINE.md) for commands, coverage and approved sender setup. Naming retains an unbooked conversation; saving or changing a journey still requires authenticated confirmation.

@@ -15,6 +15,7 @@ Start with the document that matches what you need. Planned documents are tracke
 | Document | Use it to |
 | --- | --- |
 | [reference/API.md](reference/API.md) | Look up any HTTP endpoint: method, access, limits and error codes |
+| [reference/openapi.json](reference/openapi.json) | Load the OpenAPI 3.1 contract into a client generator or API tool (also served at `/api/openapi.json`) |
 | [reference/CONFIGURATION.md](reference/CONFIGURATION.md) | Look up any environment variable: default, effect and where it is read |
 | [WORKFLOW_API.md](WORKFLOW_API.md) | Follow the conversation, protected booking, recovery and monitoring sequences |
 | [adr/](adr/README.md) | Read why the main architectural choices were made (eight decision records) |
@@ -24,6 +25,7 @@ Start with the document that matches what you need. Planned documents are tracke
 
 | Document | Use it to |
 | --- | --- |
+| [TEXT_WAYLINE.md](TEXT_WAYLINE.md) | Use named trips, stable SMS choices, reached-location recovery and per-trip alerts |
 | [FEATURE_STATUS.md](FEATURE_STATUS.md) | Check the status of all 105 requested features and each dated checkpoint |
 | [ORIGINAL_REQUIREMENTS.md](ORIGINAL_REQUIREMENTS.md) | Read the complete original feature request |
 | [WORKSPACE_COMPLETION.md](WORKSPACE_COMPLETION.md) | See what the 11 September workspace pass delivered |
@@ -74,3 +76,5 @@ Plans and reviews kept for the record. They describe earlier states of the code,
 ## Original materials
 
 [original/](original/README.md) keeps the first README, START_HERE and FREE_STACK files unchanged.
+
+- [SMS pilot and complete texting roadmap](SMS_PILOT.md): phone linking, consent, shared conversations, delivery behavior, tracking and all 43 proposal capabilities.

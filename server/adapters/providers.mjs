@@ -1,3 +1,4 @@
+import { messagingConfig } from '../messaging/twilio.mjs';
 import { readFileSync } from "node:fs";
 import { DomainError, connectionGraph, leaveNow } from "../domain/journeys.mjs";
 import { cities } from "../catalog.mjs";
@@ -33,6 +34,31 @@ export async function fetchBounded(url, options = {}, maxBytes = 5_000_000) {
 async function json(url, options) {
   return JSON.parse((await fetchBounded(url, options)).toString());
 }
+// ROADMAP G12.2: provider responses are also written to the shared cache when one is configured,
+// so several app processes reuse one geocoding, weather or feed lookup. Decoded GTFS-Realtime
+// feeds stay per process because their values are not plain JSON.
+let sharedCache = null;
+export function configureProviderCache(next) {
+  sharedCache = next;
+}
+const shareable = (key) => sharedCache?.status().shared && !key.startsWith("GTFS-RT ");
+async function sharedLookup(key, ttl) {
+  if (!shareable(key)) return null;
+  try {
+    const entry = await sharedCache.get("provider:" + key);
+    return entry && Date.now() - entry.at < ttl ? entry : null;
+  } catch {
+    return null;
+  }
+}
+async function sharedStore(key, value, at, ttl) {
+  if (!shareable(key)) return;
+  try {
+    await sharedCache.set("provider:" + key, { value, at }, ttl);
+  } catch {
+    // The per-process copy above still serves this instance.
+  }
+}
 async function cached(key, ttl, fn) {
   if (!enabled()) throw new DomainError("External feeds are disabled.", 503, "FEED_DISABLED");
   const old = cache.get(key);
@@ -56,16 +82,20 @@ async function cached(key, ttl, fn) {
   }
   const task = (async () => {
     try {
-      const value = await fn();
-      cache.set(key, { value, at: Date.now() });
+      // With a shared cache (REDIS_URL), another app process may already hold a fresh copy.
+      const shared = await sharedLookup(key, ttl);
+      const value = shared ? shared.value : await fn();
+      const at = shared ? shared.at : Date.now();
+      cache.set(key, { value, at });
       if (cache.size > 200) cache.delete(cache.keys().next().value);
+      if (!shared) void sharedStore(key, value, at, ttl);
       health.set(key, {
         name: key,
         status: "connected",
-        lastSuccess: new Date().toISOString(),
+        lastSuccess: new Date(at).toISOString(),
         failures: 0,
       });
-      return { ...value, fetchedAt: new Date().toISOString(), cache: "fresh" };
+      return { ...value, fetchedAt: new Date(at).toISOString(), cache: "fresh" };
     } catch (e) {
       health.set(key, {
         name: key,
@@ -623,6 +653,7 @@ const CAPABILITY_INFO = {
 // has run in this process (see server.mjs), which is not known at module-load time.
 export function commercialCapabilities() {
   return Object.entries(CAPABILITY_INFO).map(([id, info]) => {
+    if(id === "sms-email"){const configured=messagingConfig().enabled;return {id,status:configured?"configured, not checked":"provider required",enabled:configured,reason:configured?"SMS configured; carrier delivery unverified. Email remains unconnected.":"SMS requires a configured provider; email remains unconnected."};}
     if (id === "remote-push") {
       const configured = Boolean(pushPublicKey());
       return {

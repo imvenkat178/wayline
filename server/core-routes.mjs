@@ -35,14 +35,14 @@ export async function handleCoreRoutes({
     return true;
   }
   if (url.pathname === "/api/places" && req.method === "GET") {
-    rateLimit("places:" + userId, 60);
+    await rateLimit("places:" + userId, 60);
     send(res, 200, await travel.call("places", { q: url.searchParams.get("q") ?? "" }));
     return true;
   }
   const checkTravel = url.pathname === "/api/travel/check" && req.method === "POST";
   if ((url.pathname === "/api/travel/health" && req.method === "GET") || checkTravel) {
     if (checkTravel) {
-      rateLimit("travel-check:" + userId, 6);
+      await rateLimit("travel-check:" + userId, 6);
       // Do not hold the HTTP request open across multiple provider timeouts.
       // The coalesced probe continues on the server; health polling reports it.
       void travel.probe().catch(() => {});
@@ -58,13 +58,13 @@ export async function handleCoreRoutes({
     return true;
   }
   if (url.pathname === "/api/agent/actions" && req.method === "POST") {
-    rateLimit("actions:" + userId, 30);
+    await rateLimit("actions:" + userId, 30);
     send(res, 201, createAction(store, userId, b));
     return true;
   }
   const confirmation = url.pathname.match(/^\/api\/agent\/actions\/([^/]+)\/confirm$/);
   if (confirmation && req.method === "POST") {
-    rateLimit("confirm:" + userId, 30);
+    await rateLimit("confirm:" + userId, 30);
     send(res, 200, await confirmAction(store, userId, confirmation[1], travel));
     return true;
   }
@@ -76,7 +76,7 @@ export async function handleCoreRoutes({
     j = store.get(userId, id, "journey");
   if (action === "weather" && req.method === "GET") {
     if (j.dataMode !== "provider" || !j.fromCoords) throw new DomainError("Live weather needs a resolved journey location.", 409);
-    rateLimit("journey-weather:" + userId, 20);
+    await rateLimit("journey-weather:" + userId, 20);
     send(res, 200, await travel.call("weather", { lat: j.fromCoords[1], lon: j.fromCoords[0] }));
     return true;
   }
@@ -91,7 +91,7 @@ export async function handleCoreRoutes({
     return true;
   }
   if (action === "prepare-recovery" && req.method === "POST") {
-    rateLimit("recover:" + userId, 12);
+    await rateLimit("recover:" + userId, 12);
     send(res, 201, await prepareRecovery(store, userId, j, travel));
     return true;
   }
@@ -100,7 +100,7 @@ export async function handleCoreRoutes({
     return true;
   }
   if (action === "itinerary.pdf" && req.method === "GET") {
-    rateLimit("pdf:" + userId, 20);
+    await rateLimit("pdf:" + userId, 20);
     const bytes = await itineraryPdf(
       j,
       store.list(userId, "ticket").filter((t) => t.journeyId === id),

@@ -36,7 +36,7 @@ test("enqueueJob: creates a due, pending one-shot job by default", () => {
   const row = jobRow(store, id);
   assert.equal(row.status, "pending");
   assert.equal(row.interval_ms, null);
-  assert.ok(row.run_at <= now + 1);
+  assert.ok(row.run_at >= now && row.run_at <= Date.now());
   assert.deepEqual(JSON.parse(row.payload), { a: 1 });
 });
 

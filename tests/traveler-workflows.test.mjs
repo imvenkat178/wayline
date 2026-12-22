@@ -109,3 +109,30 @@ test('cancellation during origin resolution prevents late draft mutation',async 
 test("hypothetical information requests preserve the model-selected evidence action",()=>{const draft={constraints:{timezone:"America/New_York"}};for(const [op,text] of [["travel_weather","What if it rains?"],["trip_status","What would the flight status show?"],["order_status","Could it mean my payment was declined?"]])assert.deepEqual(compileInstruction({op,text},draft),{op});});
 
 test("ambiguous recommendations are verified without silently selecting a journey",async t=>{const f=fixture(t),set=await seed(f);await direct(f,{op:"select_option",setId:set.id,optionIds:[set.options[1].id]});const selected=f.w.draft.selected;const input="Recommend one of these routes",e=submitConversationExecution(f.store,f.user.id,f.w.conversation.id,{input,clientTurnId:randomUUID(),expectedVersion:f.w.draft.version},{enqueue:false});const done=await runConversationExecution(f.store,f.user.id,e.id,f.travel,{available:true,chat:async({jsonSchema})=>JSON.stringify(jsonSchema.properties.op?{op:"compare_options"}:{commands:[{op:"select_option",text:input}]})});assert.equal(done.state,"completed");assert.equal(done.inference.modelCalls,2);assert.equal(done.plan[0].op,"compare_options");assert.deepEqual(workspaceSnapshot(f.store,f.user.id,f.w.conversation.id).draft.selected,selected);});
+
+test('purchase intent verification stays on Llama and only opens protected review',async t=>{
+ const f=fixture(t);let calls=0;
+ const provider={available:true,chat:async({jsonSchema})=>{calls++;if(calls===1)return JSON.stringify({commands:[{op:'select_option',text:'Book this flight'}]});assert.ok(jsonSchema.properties.op.enum.includes('book_ticket'));return JSON.stringify({op:'book_ticket'});}};
+ const plan=await planConversation('Book this flight',f.w.draft,{},provider);
+ assert.deepEqual(plan.commands,[{op:'book_ticket',text:'Book this flight'}]);assert.equal(plan.inference.source,'llama');assert.equal(plan.inference.modelCalls,2);
+});
+test('combined exports require model confirmation of both artifacts without inventing actions',async t=>{
+ const f=fixture(t),input='Export my itinerary PDF and download the calendar file';let calls=0;
+ const provider={available:true,chat:async()=>JSON.stringify(++calls===1?{commands:[{op:'export_pdf',text:input}]}:{actions:['export_pdf','export_calendar']})};
+ const plan=await planConversation(input,f.w.draft,{},provider);
+ assert.deepEqual(plan.commands.map(c=>c.op),['export_pdf','export_calendar']);assert.equal(plan.inference.modelCalls,2);assert.equal(plan.inference.source,'llama');
+ const failed=await planConversation(input,f.w.draft,{}, {...provider,chat:async()=>JSON.stringify({commands:[{op:'export_pdf',text:input}]})});
+ assert.equal(failed.inference.source,'fallback');assert.equal(failed.commands[0].op,'clarify');
+});
+test('export coverage verification respects negation and cannot authorize purchases',async t=>{
+ const f=fixture(t),input='Download my PDF and do not export a calendar';let calls=0;
+ const provider={available:true,chat:async()=>JSON.stringify(++calls===1?{commands:[{op:'export_pdf',text:input}]}:{actions:['export_pdf']})};
+ const plan=await planConversation(input,f.w.draft,{},provider);assert.deepEqual(plan.commands.map(c=>c.op),['export_pdf']);assert.equal(plan.inference.source,'llama');
+ calls=0;provider.chat=async()=>JSON.stringify(++calls===1?{commands:[{op:'export_pdf',text:input}]}:{actions:['book_ticket']});
+ assert.equal((await planConversation(input,f.w.draft,{},provider)).inference.source,'fallback');
+});
+test('evaluation flight expectations use local nine AM on both sides of daylight saving',async()=>{
+ const {easternMorning}=await import('./helpers/evaluationDates.mjs');
+ assert.equal(easternMorning('2026-10-29'),'2026-10-29T13:00:00.000Z');
+ assert.equal(easternMorning('2026-11-03'),'2026-11-03T14:00:00.000Z');
+});

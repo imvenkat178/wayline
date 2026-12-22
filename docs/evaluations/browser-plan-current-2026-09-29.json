@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-09-29T21:11:12.000Z",
+  "validationClass": "local browser, real Llama, explicitly labeled sample inventory",
+  "baseUrl": "http://127.0.0.1:4185",
+  "appSourceSha256": "1d37b47c0777ec8ae775775c6ccaf29843a4da942becd95ad752359e56e77e14",
+  "checks": [
+    {
+      "id": "desktop-render",
+      "pass": true,
+      "evidence": "Wayline travel workspace rendered the conversation and editable draft after restart."
+    },
+    {
+      "id": "direct-search",
+      "pass": true,
+      "evidence": "Labeled sample BOS to NYC search returned three distinct options with displayed prices and recommendation tags."
+    },
+    {
+      "id": "chat-multi-action",
+      "pass": true,
+      "evidence": "Real llama3.1:8b planned comparison of options 1 and 3, then selected exact option 3."
+    },
+    {
+      "id": "reconnect-and-reload",
+      "pass": true,
+      "evidence": "The selected third option, comparison, and conversation completion survived a browser reload during processing."
+    },
+    {
+      "id": "keyboard-send",
+      "pass": true,
+      "evidence": "Keyboard Enter on Send message submitted the multi-action turn."
+    },
+    {
+      "id": "protected-forms-current-build",
+      "pass": true,
+      "evidence": "At 4185, traveler tools opened an embedded protected form. A synthetic Wayline Test Traveler was saved in the guest session and appeared in the traveler list with a Saved notification; the form said its values remain outside model context."
+    },
+    {
+      "id": "mobile-current-build",
+      "pass": true,
+      "evidence": "At 390x844, document scrollWidth was 375px, the chat composer was focusable and visible above bottom navigation, and responsive screenshot showed no horizontal overflow."
+    },
+    {
+      "id": "console-current-build",
+      "pass": true,
+      "evidence": "The in-app browser reported an empty warning/error log after chat, protected form, and mobile interactions."
+    }
+  ],
+  "pass": true,
+  "limitations": [
+    "This is labeled sample inventory in a guest session; no live supplier booking or payment was attempted.",
+    "Mobile and console checks used the in-app browser at 390x844; this is not a physical-device test."
+  ]
+}

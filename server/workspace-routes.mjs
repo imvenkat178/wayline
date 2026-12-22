@@ -19,7 +19,7 @@ export async function workspaceRoutes({ req, res, url, b, store, session, send, 
   if (url.pathname === "/api/conversations") {
     if (req.method === "GET") send(res, 200, listConversations(store, userId));
     else if (req.method === "POST") {
-      rateLimit("conversation:" + userId, 20);
+      await rateLimit("conversation:" + userId, 20);
       send(res, 201, createConversation(store, userId, b));
     } else throw new DomainError("Method not allowed.", 405);
     return true;
@@ -29,7 +29,7 @@ export async function workspaceRoutes({ req, res, url, b, store, session, send, 
   protectConversationInput(b?.input);
   if (req.method === "GET" && !match[2]) send(res, 200, workspaceSnapshot(store, userId, match[1]));
   else if (req.method === "POST" && match[2]) {
-    rateLimit("workspace-turn:" + userId, 40);
+    await rateLimit("workspace-turn:" + userId, 40);
     if(b.command) {
       const {input,command,clientTurnId,expectedVersion,visibleSetId}=b;
       send(res,200,await runWorkspaceTurn(store,userId,match[1],{input,command,clientTurnId,expectedVersion,visibleSetId},travel));

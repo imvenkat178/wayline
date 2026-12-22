@@ -1,4 +1,5 @@
 import {protectConversationInput} from './domain/conversationPrivacy.mjs';
+import { messagingRoutes } from './messaging/service.mjs';
 import { shoppingRoutes } from "./shopping/routes.mjs";
 import { workspaceRoutes } from "./workspace-routes.mjs";
 import { handleCoreRoutes } from "./core-routes.mjs";
@@ -44,6 +45,7 @@ import { pushPublicKey } from "./push.mjs";
 import { mapStyleUrl } from "./securityPolicy.mjs";
 import QRCode from "qrcode";
 export async function handleApi(ctx) {
+  if(messagingRoutes(ctx))return;
   const {
     req,
     res,
@@ -83,7 +85,7 @@ export async function handleApi(ctx) {
     });
   }
   if (url.pathname === "/api/auth/register" && req.method === "POST") {
-    rateLimit(`auth:${req.socket.remoteAddress}`, 10, 900000);
+    await rateLimit(`auth:${req.socket.remoteAddress}`, 10, 900000);
     const user = await store.register(userId, b);
     store.logout(token);
     const next = store.session(user.id, { userAgent });
@@ -94,7 +96,7 @@ export async function handleApi(ctx) {
     });
   }
   if (url.pathname === "/api/auth/login" && req.method === "POST") {
-    rateLimit(`auth:${req.socket.remoteAddress}`, 10, 900000);
+    await rateLimit(`auth:${req.socket.remoteAddress}`, 10, 900000);
     const user = await store.login(b.email, b.password);
     // If this account has MFA enabled, don't finish switching the session over yet -- issue a
     // short-lived, single-use challenge token instead and require /api/auth/mfa-verify to
@@ -112,7 +114,7 @@ export async function handleApi(ctx) {
     });
   }
   if (url.pathname === "/api/auth/mfa-verify" && req.method === "POST") {
-    rateLimit(`mfa-verify:${req.socket.remoteAddress}`, 10, 900000);
+    await rateLimit(`mfa-verify:${req.socket.remoteAddress}`, 10, 900000);
     // Peek (don't consume) so a wrong code leaves the challenge intact for a retry within its
     // 5-minute window -- only a verified code actually spends it (see consumePendingLogin).
     const pendingUserId = store.peekPendingLogin(b.pendingToken);
@@ -143,7 +145,7 @@ export async function handleApi(ctx) {
   // on (and thereby leaking) whether the given address has an account. See server/email.mjs's
   // module comment for why a per-message "delivered" result can't be used here instead.
   if (url.pathname === "/api/auth/recovery/request" && req.method === "POST") {
-    rateLimit(`recovery:${req.socket.remoteAddress}`, 5, 900000);
+    await rateLimit(`recovery:${req.socket.remoteAddress}`, 5, 900000);
     const resetToken = store.createRecoveryToken(b.email);
     if (resetToken) {
       // Canonical origin, not the request's own Host header: production already requires
@@ -177,7 +179,7 @@ If you didn't request this, you can ignore this email.`,
     );
   }
   if (url.pathname === "/api/auth/recovery/reset" && req.method === "POST") {
-    rateLimit(`recovery-reset:${req.socket.remoteAddress}`, 10, 900000);
+    await rateLimit(`recovery-reset:${req.socket.remoteAddress}`, 10, 900000);
     await store.resetPassword(b.token, b.password);
     return send(res, 200, { ok: true });
   }
@@ -197,18 +199,18 @@ If you didn't request this, you can ignore this email.`,
     // Rate-limited like confirm/disable below: when a factor is already active, this call also
     // checks a caller-supplied code (b.replaceCode) against it (see store.mfaSetup / R01), so
     // it's a code-guessing surface just like those.
-    rateLimit(`mfa-setup:${userId}`, 10, 900000);
+    await rateLimit(`mfa-setup:${userId}`, 10, 900000);
     const setup = store.mfaSetup(userId, b.replaceCode);
     const qrCode = await QRCode.toDataURL(setup.otpauthUrl);
     return send(res, 200, { ...setup, qrCode });
   }
   if (url.pathname === "/api/mfa/confirm" && req.method === "POST") {
-    rateLimit(`mfa-confirm:${userId}`, 10, 900000);
+    await rateLimit(`mfa-confirm:${userId}`, 10, 900000);
     const recoveryCodes = store.mfaConfirm(userId, b.code);
     return send(res, 200, { recoveryCodes });
   }
   if (url.pathname === "/api/mfa/disable" && req.method === "POST") {
-    rateLimit(`mfa-disable:${userId}`, 10, 900000);
+    await rateLimit(`mfa-disable:${userId}`, 10, 900000);
     store.mfaDisable(userId, b.code);
     return send(res, 200, { ok: true });
   }
@@ -239,7 +241,7 @@ If you didn't request this, you can ignore this email.`,
   if (url.pathname === "/api/audit" && req.method === "GET")
     return send(res, 200, store.audits(userId));
   if (url.pathname === "/api/search" && req.method === "POST") {
-    rateLimit("search:" + userId, 30);
+    await rateLimit("search:" + userId, 30);
     return send(res, 200, await searchTrips(store, userId, b, ctx.travel));
   }
   if (url.pathname === "/api/journeys" && req.method === "GET")
@@ -352,7 +354,7 @@ If you didn't request this, you can ignore this email.`,
   }
   if (url.pathname === "/api/agent" && req.method === "POST") {
     protectConversationInput(b.input);
-    rateLimit(`agent:${userId}`, 20);
+    await rateLimit(`agent:${userId}`, 20);
     const input = text(b.input, "Message", 2000);
     let journey = b.journeyId ? store.get(userId, b.journeyId, "journey") : null;
     if (!journey && b.searchId) {
@@ -528,11 +530,8 @@ If you didn't request this, you can ignore this email.`,
   }
   if (url.pathname === "/api/community" && req.method === "GET") {
     const station = text(url.searchParams.get("station"), "Station", 160);
-    const recent = store.db
-      .prepare("SELECT user_id,payload FROM records WHERE kind='report' AND created_at>?")
-      .all(Date.now() - 3600000);
-    const matched = recent
-      .map((r) => ({ user: r.user_id, ...store.decrypt(r.payload) }))
+    const matched = store
+      .recentReports(Date.now() - 3600000)
       .filter((r) => r.station.toLowerCase() === station.toLowerCase());
     const riders = new Set(matched.map((r) => r.user)).size;
     return send(res, 200, {

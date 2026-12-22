@@ -8,6 +8,7 @@ import {
   recoveryPosition,
   connectionGraph,
   matchLiveTracking,
+  RECOVERY_MIN_TRANSFER_MINUTES,
 } from "./domain/journeys.mjs";
 import { searchTrips } from "./domain/tripActions.mjs";
 import { enqueueJob } from "./jobs.mjs";
@@ -47,19 +48,19 @@ export async function prepareRecovery(
   userId,
   j,
   travel,
-  { automatic = false, canCommit = () => true, disruptions = null } = {},
+  { automatic = false, canCommit = () => true, disruptions = null, reportedPlace = null } = {},
 ) {
   if (["CANCELLED", "ARRIVED"].includes(j.state))
     throw new DomainError("This journey is finished.", 409);
-  const position = recoveryPosition(j);
-  const from = position.place ?? j.fromPlace ?? j.fromId;
+  const position = reportedPlace?{stopId:reportedPlace.id,place:reportedPlace,earliestDeparture:Date.now()}:recoveryPosition(j);
+  const from = j.dataMode==='illustrative'?position.stopId:position.place ?? j.fromPlace ?? j.fromId;
   const departure = new Date(
     Math.max(
       Date.now(),
       position.earliestDeparture,
-      ["PLANNED", "BOOKED"].includes(j.state) ? Date.parse(j.departure) : 0,
+      !reportedPlace&&["PLANNED", "BOOKED"].includes(j.state) ? Date.parse(j.departure) : 0,
     ) +
-      6 * 60000,
+      (reportedPlace?RECOVERY_MIN_TRANSFER_MINUTES+1:6) * 60000,
   ).toISOString();
   const [search, disruptionData] = await Promise.all([searchTrips(
     store,
@@ -87,7 +88,7 @@ export async function prepareRecovery(
   const eligible = search.journeys
     .filter((a) => {
       try {
-        assertRecoverable(current, a);
+        assertRecoverable(current, a, Date.now(), reportedPlace?position:null);
         if (blockingDisruptions(disruptionData?.alerts ?? [], a).length || usesCancelledTrip(a, current.legs)) return false;
         if (connectionGraph(a, { preferences: store.user(userId).preferences }).overallRisk === "high") return false;
         return (
@@ -129,6 +130,7 @@ export async function prepareRecovery(
           inventoryHeld: false,
           booked: false,
           authorizedSpend: false,
+          reportedPlace,
           automatic,
           observedAt: search.fetchedAt ?? new Date().toISOString(),
           expiresAt: Math.min(Date.parse(alternative.departure), Date.now() + 15 * 60000),

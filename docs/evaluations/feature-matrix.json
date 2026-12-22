@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-13T19:42:03.350Z",
+  "generatedAt": "2026-09-29T21:52:59.751Z",
   "status": "local acceptance passed; provider capabilities gated",
   "validationClasses": {
     "localModel": "real Llama with fixture inventory",
@@ -9,25 +9,36 @@
   },
   "deterministic": {
     "lastFullRun": {
-      "total": 699,
-      "passed": 699,
+      "total": 753,
+      "passed": 752,
       "failed": 0,
-      "log": "tmp/optimization-final-validation.log"
+      "skipped": 1,
+      "optionalRedis": true,
+      "log": "tmp/acceptance-check.log"
     },
     "pass": true
   },
+  "build": {
+    "pass": true,
+    "log": "tmp/acceptance-build.log"
+  },
+  "lint": {
+    "pass": true,
+    "log": "tmp/acceptance-lint.log"
+  },
   "model": {
-    "file": "docs/evaluations/llama-8b-optimized-final.json",
+    "file": "docs/evaluations/llama-plan-acceptance-2026-09-29.json",
+    "current": true,
     "acceptancePassed": true,
     "summary": {
       "total": 518,
-      "passed": 512,
-      "accuracy": 0.9884169884169884,
+      "passed": 518,
+      "accuracy": 1,
       "families": {
         "planning": {
           "total": 168,
-          "passed": 166,
-          "accuracy": 0.9880952380952381
+          "passed": 168,
+          "accuracy": 1
         },
         "monitoring": {
           "total": 50,
@@ -51,13 +62,13 @@
         },
         "utilities": {
           "total": 62,
-          "passed": 60,
-          "accuracy": 0.967741935483871
+          "passed": 62,
+          "accuracy": 1
         },
         "booking": {
           "total": 26,
-          "passed": 24,
-          "accuracy": 0.9230769230769231
+          "passed": 26,
+          "accuracy": 1
         },
         "servicing": {
           "total": 40,
@@ -74,10 +85,88 @@
     }
   },
   "criticalJourneys": {
-    "file": "docs/evaluations/local-llama-optimized-journeys.json",
+    "file": "docs/evaluations/local-llama-plan-journeys-2026-09-29.json",
+    "current": true,
     "passed": 12,
     "total": 12,
     "pass": true
+  },
+  "browser": {
+    "file": "docs/evaluations/browser-plan-current-2026-09-29.json",
+    "pass": true,
+    "sourceCurrent": true,
+    "recordedAt": "2026-09-29T21:11:12.000Z",
+    "checks": [
+      {
+        "id": "desktop-render",
+        "pass": true,
+        "evidence": "Wayline travel workspace rendered the conversation and editable draft after restart."
+      },
+      {
+        "id": "direct-search",
+        "pass": true,
+        "evidence": "Labeled sample BOS to NYC search returned three distinct options with displayed prices and recommendation tags."
+      },
+      {
+        "id": "chat-multi-action",
+        "pass": true,
+        "evidence": "Real llama3.1:8b planned comparison of options 1 and 3, then selected exact option 3."
+      },
+      {
+        "id": "reconnect-and-reload",
+        "pass": true,
+        "evidence": "The selected third option, comparison, and conversation completion survived a browser reload during processing."
+      },
+      {
+        "id": "keyboard-send",
+        "pass": true,
+        "evidence": "Keyboard Enter on Send message submitted the multi-action turn."
+      },
+      {
+        "id": "protected-forms-current-build",
+        "pass": true,
+        "evidence": "At 4185, traveler tools opened an embedded protected form. A synthetic Wayline Test Traveler was saved in the guest session and appeared in the traveler list with a Saved notification; the form said its values remain outside model context."
+      },
+      {
+        "id": "mobile-current-build",
+        "pass": true,
+        "evidence": "At 390x844, document scrollWidth was 375px, the chat composer was focusable and visible above bottom navigation, and responsive screenshot showed no horizontal overflow."
+      },
+      {
+        "id": "console-current-build",
+        "pass": true,
+        "evidence": "The in-app browser reported an empty warning/error log after chat, protected form, and mobile interactions."
+      }
+    ]
+  },
+  "performance": {
+    "file": "docs/evaluations/latency-plan-final-2026-09-29.json",
+    "current": true,
+    "summary": {
+      "passed": 16,
+      "total": 16,
+      "modelCalls": 18,
+      "promptTokens": 31454,
+      "outputTokens": 315
+    },
+    "warm": {
+      "count": 8,
+      "medianWallMs": 3860,
+      "p95WallMs": 17880,
+      "medianQueueMs": 7
+    },
+    "earlierWarm": {
+      "count": 8,
+      "medianWallMs": 3007,
+      "p95WallMs": 18549,
+      "medianQueueMs": 5
+    },
+    "baseline": {
+      "passed": 6,
+      "total": 8,
+      "medianAllMs": 24002,
+      "modelCalls": 12
+    }
   },
   "providerGates": [
     "No supplier sandbox or authorized live-provider validation was run. Financial integration tests use injected fixture transports.",
@@ -349,7 +438,7 @@
         "tests/flight-clarification-http.test.mjs"
       ],
       "model": {
-        "passing": 10,
+        "passing": 12,
         "attempted": 12
       },
       "readiness": "Available inventory and retrieved evidence determine results"
@@ -736,7 +825,7 @@
         "tests/supplier-adapters.test.mjs"
       ],
       "model": {
-        "passing": 12,
+        "passing": 14,
         "attempted": 14
       },
       "readiness": "Available inventory and retrieved evidence determine results"
@@ -757,7 +846,7 @@
         "tests/supplier-adapters.test.mjs"
       ],
       "model": {
-        "passing": 12,
+        "passing": 14,
         "attempted": 14
       },
       "readiness": "Available inventory and retrieved evidence determine results"
@@ -818,7 +907,7 @@
         "tests/transaction-retention.test.mjs"
       ],
       "model": {
-        "passing": 10,
+        "passing": 12,
         "attempted": 12
       },
       "readiness": "Implemented; supplier approval/certification required"

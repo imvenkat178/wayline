@@ -651,12 +651,12 @@ export function recoveryPosition(journey, now = Date.now()) {
 // alternative can only be reachable while the traveler is still at the journey's original origin
 // -- once they are already committed past it, no whole-corridor "alternative" from a fresh search
 // is a coherent replacement, and this says so explicitly rather than silently accepting one.
-export function assertRecoverable(journey, alternative, now = Date.now()) {
+export function assertRecoverable(journey, alternative, now = Date.now(), reportedPosition = null) {
   if (["ARRIVED", "CANCELLED"].includes(journey.state))
     throw new DomainError("This journey is already finished; there is nothing to recover.", 409);
   if (alternative.toId !== journey.toId)
     throw new DomainError("Choose an alternative to the same destination from your search.");
-  const position = recoveryPosition(journey, now);
+  const position = reportedPosition??recoveryPosition(journey, now);
   if (alternative.fromId !== position.stopId)
     throw new DomainError(
       "This alternative does not depart from where you can currently reach. Search again from your current position.",

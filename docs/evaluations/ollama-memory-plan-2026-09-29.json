@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "sampledAt": "2026-09-29T21:37:30.6669292Z",
+  "validationClass": "local Windows process snapshot during real-Llama critical journeys",
+  "model": "llama3.1:8b-instruct-q4_K_M",
+  "digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+  "runnerPid": 36768,
+  "modelFileBytes": 4920738944,
+  "workingSetBytes": 5011849216,
+  "processLifetimePeakWorkingSetBytes": 6277910528,
+  "note": "Runner identity matched to the local model file size. Working set is one snapshot; peak spans the runner process lifetime and is not an isolated benchmark."
+}

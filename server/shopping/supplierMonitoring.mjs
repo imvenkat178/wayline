@@ -3,6 +3,7 @@ import {DomainError} from '../domain/journeys.mjs';
 import {enqueueJob} from '../jobs.mjs';
 import {storeFlightObservation} from './providerContracts.mjs';
 import {serviceIdentity} from './connections.mjs';
+import {fanOutSms} from '../messaging/service.mjs';
 import {fanOutPush} from '../push.mjs';
 import {isNotificationAllowed} from '../domain/notificationPolicy.mjs';
 const digest=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -42,8 +43,9 @@ export async function checkSupplierMonitor(store,{userId,monitorId},provider,isC
    storeFlightObservation(store,userId,serviceIdentity(service),o,{license:provider.license,now});
    const key=serviceIdentity(service),signature=digest([o.status,o.gate,o.actualDeparture,o.actualArrival]),prior=signatures[key];
    const changed=prior?prior.signature!==signature:['delayed','cancelled'].includes(o.status);
-   if(changed){const dedupeKey=digest([userId,monitorId,key,signature]);const alert=store.put(userId,'alert',{kind:'supplier-status',severity:o.status==='cancelled'?'critical':'info',title:service.operator+' '+service.serviceNumber+': '+o.status,body:(o.gate?'Reported departure gate: '+o.gate+'. ':'')+'Open this booking conversation to inspect status or prepare recovery. Your tickets are unchanged.',orderId:order.id,conversationId:order.conversationId,sourceUrl:o.sourceUrl,observedAt:o.observedAt,read:false,delivery:'in-app',dataMode:order.live?'provider':'illustrative',dedupeKey,at:new Date(now).toISOString()},{dedupeHash:dedupeKey,expiresAt:now+Math.min(retentionMs,7*86400000)});if(isNotificationAllowed(alert,store.user(userId).preferences,now))fanOutPush(store,userId,alert.id);}
-   signatures[key]={signature,at:now};
+   const boardingChanged=prior?.gate&&o.gate&&prior.gate!==o.gate&&o.sourceUrl&&o.observedAt;
+   if(changed){const dedupeKey=digest([userId,monitorId,key,signature]);const alert=store.put(userId,'alert',{kind:boardingChanged&&o.status!=='cancelled'?'boarding-change':'supplier-status',severity:o.status==='cancelled'?'critical':boardingChanged?'warning':'info',title:service.operator+' '+service.serviceNumber+': '+o.status,body:(o.gate?'Reported departure gate: '+o.gate+'. ':'')+'Open this booking conversation to inspect status or prepare recovery. Your tickets are unchanged.',orderId:order.id,conversationId:order.conversationId,sourceUrl:o.sourceUrl,observedAt:o.observedAt,read:false,delivery:'in-app',dataMode:order.live?'provider':'illustrative',dedupeKey,at:new Date(now).toISOString()},{dedupeHash:dedupeKey,expiresAt:now+Math.min(retentionMs,7*86400000)});if(isNotificationAllowed(alert,store.user(userId).preferences,now))fanOutPush(store,userId,alert.id);fanOutSms(store,userId,alert.id);}
+   signatures[key]={signature,gate:o.gate??null,at:now};
   }
   return store.put(userId,'supplier-monitor',{...current,signatures,nextCheckAt:now+600000,lastCheckedAt:new Date(now).toISOString(),lastError:error},{id:monitorId,expectedVersion:current.version,expiresAt:current.expiresAt});
  });

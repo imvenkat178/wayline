@@ -1,5 +1,6 @@
 import { digitalTwin, preferences } from "./domain/journeys.mjs";
 import { fanOutPush } from "./push.mjs";
+import { fanOutSms } from './messaging/service.mjs';
 import { hashToken } from "./store.mjs";
 import { isNotificationAllowed } from "./domain/notificationPolicy.mjs";
 
@@ -87,6 +88,7 @@ export function runGuardian(
           // subscribed, only when the unified notification policy actually allows it for this
           // alert right now. A user with no push subscriptions enqueues nothing here either way.
           if (isNotificationAllowed(created, p, now)) fanOutPush(store, userId, created.id);
+          fanOutSms(store,userId,created.id);
         });
         prior.add(key);
       } catch (e) {

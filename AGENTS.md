@@ -78,7 +78,7 @@ between tools; these files are not.
 | Item | Value |
 | --- | --- |
 | Product | Wayline: an AI-assisted travel app piloting in Boston. It plans MBTA transit trips through OpenTripPlanner, runs a local-Llama trip assistant, watches for disruptions and suggests recovery, keeps a ticket wallet and exports PDF and encrypted offline itineraries. Flight booking and payments are built but gated off until providers approve them. |
-| Stack | Node.js 24 ESM server without a web framework (`server/server.mjs`), SQLite through `node:sqlite` (`server/store.mjs`), React 19 + Vite 8 + TypeScript 6 (`src/`), MapLibre 6, LangGraph with Ollama (`server/adapters/llm.mjs`), an MCP stdio travel server (`server/travel/`), OTP 2.10 on Java 25 (`infra/otp/`), zod validation, npm |
+| Stack | Node.js 24 ESM server without a web framework (`server/server.mjs`), SQLite through `node:sqlite` (`server/store.mjs`) with numbered migrations (`server/migrations.mjs`), an in-memory or Redis cache (`server/cache.mjs`, `REDIS_URL`), an OpenAPI 3.1 contract with ajv request validation (`server/openapi.mjs`), React 19 + Vite 8 + TypeScript 6 (`src/`) with a Zustand store (`src/state/`), MapLibre 6, LangGraph with Ollama (`server/adapters/llm.mjs`), an MCP stdio travel server (`server/travel/`), OTP 2.10 on Java 25 (`infra/otp/`), zod validation, npm |
 | Install | `npm ci` |
 | Run locally | `npm run build` then `npm start` (http://127.0.0.1:4173); `npm run pilot` starts the local transit and model stack; `npm run dev` for Vite with `DEV_CLIENT_ORIGIN` |
 | Tests | `npm test` runs every `tests/*.test.mjs` with `node --test`; about 110 seconds for 699 tests on the owner's laptop. `npm run check` adds `tsc -b` first |
@@ -104,6 +104,8 @@ between tools; these files are not.
 | `README.md` | Setup, configuration, architecture, security boundaries and known gaps | A user-visible capability, setting or limit changes |
 | `docs/README.md` | Index of every guide and reference | A document is added, moved or retired |
 | `docs/reference/API.md` | Every HTTP endpoint with access, limits and errors | A route is added or its behaviour changes (`tests/docs-reference.test.mjs` enforces paths) |
+| `server/api/operations.mjs`, `server/api/schemas.mjs`, `docs/reference/openapi.json` | The API contract: every operation, validated request bodies, and the generated OpenAPI file | With every API.md change; then run `npm run docs:openapi` (`tests/openapi.test.mjs` enforces all three) |
+| `server/migrations.mjs` | Numbered schema migrations | Any schema change: append a new migration, never edit a shipped one (`tests/migrations.test.mjs`) |
 | `docs/reference/CONFIGURATION.md` | Every environment variable with default and effect | Code reads a new variable or a default changes (`tests/docs-reference.test.mjs` enforces names) |
 | `START_HERE.md` | Shortest path to running the app | Install or run steps change |
 | `docs/FEATURE_STATUS.md` | Status of all 105 original roadmap features plus dated checkpoints | A feature's status changes |

@@ -1,0 +1,993 @@
+{
+  "schemaVersion": 2,
+  "acceptanceScope": "Intent and argument routing through the conversation HTTP executor; provider and complete-journey acceptance are separate.",
+  "startedAt": "2026-09-29T20:22:56.225Z",
+  "validationClass": "real Llama with fixture inventory",
+  "model": "llama3.1:8b-instruct-q4_K_M",
+  "digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+  "numCtx": 8192,
+  "temperature": 0,
+  "ollamaVersion": "0.34.0",
+  "hardware": {
+    "ramBytes": 34032574464,
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H"
+  },
+  "codeHash": "760d460b88953043bcd2bc510cb23fb52fe397f6378b0f5b2882c32895e5b06d",
+  "codeHashes": {
+    "server/jobWorkers.mjs": "9d475146331af8c196b0a4bbf57a577c3163ce68258f76478b39afb545558369",
+    "server/jobs.mjs": "c8fea20539b4bc13fa9b082ab597de8a6833f91d5356216898ccc3decf022ed6",
+    "server/server.mjs": "46f3d85044d52340064ae519c60d4f4d4601cefd2bd48f11c2f2a1348eb7371f",
+    "server/domain/intentVerifier.mjs": "e31de4ae543b03e2e3bedd0c5683e0a53f9652ddee515a017219704ccf4fdb70",
+    "server/domain/conversationPrivacy.mjs": "0f0a6d1fce7b74784ac2d79c9ad741d2763a4f190eaf914d6e976948eff74274",
+    "server/domain/conversationPlanner.mjs": "760d460b88953043bcd2bc510cb23fb52fe397f6378b0f5b2882c32895e5b06d",
+    "server/domain/resolveSurfaceCommand.mjs": "105d5b1ebc647446896e1850168feff85b2fed3b50ab1d20f3d5acc53dc5e84c",
+    "server/domain/conversationExecution.mjs": "0955500356ca382cb21f77712f3422f20e970715b3510d861d098d8efe09471f",
+    "server/domain/workspaceInterpreter.mjs": "161964f3c6ae2a8c43e37052fd97bc310b15c09f87c9bdc27856a1e49bd297bb",
+    "server/domain/flightScopeLanguage.mjs": "17eb5a4776805811eed948c4597b60a4cdffe661554960e2883ad69c2040dc1a",
+    "server/domain/resolveFlightCommand.mjs": "c5ffd8d6d98541ebab86633568aa239dbd1cefd8fe51c73a908e3064b0a35fc8",
+    "server/domain/clarificationAnswer.mjs": "154cf41977ddd601278e3365c8b96af0cb86ab0f16461439bfa06413ce406c93",
+    "server/domain/agentTools.mjs": "190c2ac536763ed1337ed235e3d48702acf1b77f80218002254a0451137991c8",
+    "server/domain/tripWorkspace.mjs": "876f893bdd0610800f14a4e077eb127c0965a429c5da6475f24a00435e4f14b6",
+    "shared/travelerActions.mjs": "8f679ecbe9ad056afc8c7a36f635943f25b672ff30da1fee1e871fe4f97a89a8",
+    "server/adapters/llm.mjs": "159b027388899767d5b63c75237d3f9590a10283d417f228118017c6297f39a0"
+  },
+  "corpusKind": "acceptance",
+  "corpusHash": "c904cca580076731438ed92905952116d235814a252b4147b42af432f82ad608",
+  "requiredCaseCount": 200,
+  "requestedRepeats": 2,
+  "results": [
+    {
+      "id": "collect_options-1",
+      "repeat": 1,
+      "input": "Load the flight offers",
+      "family": "planning",
+      "expected": [
+        "collect_options"
+      ],
+      "actual": [
+        "collect_options"
+      ],
+      "commands": [
+        {
+          "op": "collect_options"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 100662702100,
+        "loadDurationNs": 15464213000,
+        "promptEvalDurationNs": 81589178000,
+        "generationDurationNs": 3332031000,
+        "cachedPromptTokens": 0,
+        "promptTokens": 1939,
+        "outputTokens": 18,
+        "numCtx": 8192,
+        "latencyMs": 100736
+      },
+      "latencyMs": 100856,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": true,
+      "argumentsPass": true,
+      "pass": true
+    },
+    {
+      "id": "collect_options-2",
+      "repeat": 1,
+      "input": "Show the finished search results",
+      "family": "planning",
+      "expected": [
+        "collect_options"
+      ],
+      "actual": [
+        "collect_options"
+      ],
+      "commands": [
+        {
+          "op": "collect_options"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 4958468400,
+        "loadDurationNs": 370539800,
+        "promptEvalDurationNs": 864762000,
+        "generationDurationNs": 3248867000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1940,
+        "outputTokens": 18,
+        "numCtx": 8192,
+        "latencyMs": 5003
+      },
+      "latencyMs": 5052,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": true,
+      "argumentsPass": true,
+      "pass": true
+    },
+    {
+      "id": "collect_options-3",
+      "repeat": 1,
+      "input": "Collect the current offers",
+      "family": "planning",
+      "expected": [
+        "collect_options"
+      ],
+      "actual": [
+        "collect_options"
+      ],
+      "commands": [
+        {
+          "op": "collect_options"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 5558811700,
+        "loadDurationNs": 207244800,
+        "promptEvalDurationNs": 736152000,
+        "generationDurationNs": 3885549000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1939,
+        "outputTokens": 18,
+        "numCtx": 8192,
+        "latencyMs": 5596
+      },
+      "latencyMs": 5641,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": true,
+      "argumentsPass": true,
+      "pass": true
+    },
+    {
+      "id": "collect_options-4",
+      "repeat": 1,
+      "input": "Load completed flight search offers",
+      "family": "planning",
+      "expected": [
+        "collect_options"
+      ],
+      "actual": [
+        "collect_options"
+      ],
+      "commands": [
+        {
+          "op": "collect_options"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 4905768000,
+        "loadDurationNs": 241040000,
+        "promptEvalDurationNs": 1069282999,
+        "generationDurationNs": 3325751000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1940,
+        "outputTokens": 18,
+        "numCtx": 8192,
+        "latencyMs": 4956
+      },
+      "latencyMs": 5495,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": true,
+      "argumentsPass": true,
+      "pass": true
+    },
+    {
+      "id": "collect_options-5",
+      "repeat": 1,
+      "input": "Show my returned offers",
+      "family": "planning",
+      "expected": [
+        "collect_options"
+      ],
+      "actual": [
+        "collect_options"
+      ],
+      "commands": [
+        {
+          "op": "collect_options"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 4273633000,
+        "loadDurationNs": 71639700,
+        "promptEvalDurationNs": 1031474999,
+        "generationDurationNs": 2805713000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1939,
+        "outputTokens": 17,
+        "numCtx": 8192,
+        "latencyMs": 4298
+      },
+      "latencyMs": 4519,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": true,
+      "argumentsPass": true,
+      "pass": true
+    },
+    {
+      "id": "book_ticket-1",
+      "repeat": 1,
+      "input": "Book this flight",
+      "family": "booking",
+      "expected": [
+        "book_ticket"
+      ],
+      "actual": [
+        "select_option"
+      ],
+      "commands": [
+        {
+          "op": "select_option"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 1,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 4164363900,
+        "loadDurationNs": 313429900,
+        "promptEvalDurationNs": 742028000,
+        "generationDurationNs": 2504005000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1938,
+        "outputTokens": 16,
+        "numCtx": 8192,
+        "latencyMs": 4195
+      },
+      "latencyMs": 4694,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": false,
+      "argumentsPass": true,
+      "pass": false
+    },
+    {
+      "id": "book_ticket-2",
+      "repeat": 1,
+      "input": "Buy the selected tickets",
+      "family": "booking",
+      "expected": [
+        "book_ticket"
+      ],
+      "actual": [
+        "book_ticket"
+      ],
+      "commands": [
+        {
+          "op": "book_ticket"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 4389212800,
+        "loadDurationNs": 141147300,
+        "promptEvalDurationNs": 710323000,
+        "generationDurationNs": 2759423000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1939,
+        "outputTokens": 17,
+        "numCtx": 8192,
+        "latencyMs": 4422
+      },
+      "latencyMs": 5167,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": true,
+      "argumentsPass": true,
+      "pass": true
+    },
+    {
+      "id": "book_ticket-3",
+      "repeat": 1,
+      "input": "Purchase my ticket after review",
+      "family": "booking",
+      "expected": [
+        "book_ticket"
+      ],
+      "actual": [
+        "book_ticket"
+      ],
+      "commands": [
+        {
+          "op": "book_ticket"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 4407097300,
+        "loadDurationNs": 895345900,
+        "promptEvalDurationNs": 556651000,
+        "generationDurationNs": 2322410000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1940,
+        "outputTokens": 18,
+        "numCtx": 8192,
+        "latencyMs": 4439
+      },
+      "latencyMs": 4806,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": true,
+      "argumentsPass": true,
+      "pass": true
+    },
+    {
+      "id": "book_ticket-4",
+      "repeat": 1,
+      "input": "Reserve tickets for this itinerary",
+      "family": "booking",
+      "expected": [
+        "book_ticket"
+      ],
+      "actual": [
+        "book_ticket"
+      ],
+      "commands": [
+        {
+          "op": "book_ticket"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 3971993300,
+        "loadDurationNs": 48614800,
+        "promptEvalDurationNs": 852703000,
+        "generationDurationNs": 2905721000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1941,
+        "outputTokens": 19,
+        "numCtx": 8192,
+        "latencyMs": 3993
+      },
+      "latencyMs": 4351,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": true,
+      "argumentsPass": true,
+      "pass": true
+    },
+    {
+      "id": "book_ticket-5",
+      "repeat": 1,
+      "input": "I want to pay for this journey",
+      "family": "booking",
+      "expected": [
+        "book_ticket"
+      ],
+      "actual": [
+        "book_ticket"
+      ],
+      "commands": [
+        {
+          "op": "book_ticket"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 4380690700,
+        "loadDurationNs": 205714000,
+        "promptEvalDurationNs": 746888000,
+        "generationDurationNs": 3220949000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1942,
+        "outputTokens": 20,
+        "numCtx": 8192,
+        "latencyMs": 4403
+      },
+      "latencyMs": 5061,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": true,
+      "argumentsPass": true,
+      "pass": true
+    },
+    {
+      "id": "multi-pdf-calendar",
+      "repeat": 1,
+      "input": "Export my itinerary PDF and download the calendar file",
+      "family": "utilities",
+      "expected": [
+        "export_pdf",
+        "export_calendar"
+      ],
+      "actual": [
+        "export_pdf"
+      ],
+      "commands": [
+        {
+          "op": "export_pdf"
+        }
+      ],
+      "modelCalls": 2,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 2,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 16236007400,
+        "loadDurationNs": 448106600,
+        "promptEvalDurationNs": 11451116000,
+        "generationDurationNs": 3795304000,
+        "cachedPromptTokens": 1934,
+        "promptTokens": 2248,
+        "outputTokens": 30,
+        "numCtx": 8192,
+        "latencyMs": 16397
+      },
+      "latencyMs": 17015,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": false,
+      "argumentsPass": true,
+      "pass": false
+    },
+    {
+      "id": "collect_options-1",
+      "repeat": 2,
+      "input": "Load the flight offers",
+      "family": "planning",
+      "expected": [
+        "collect_options"
+      ],
+      "actual": [
+        "collect_options"
+      ],
+      "commands": [
+        {
+          "op": "collect_options"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 4077899300,
+        "loadDurationNs": 50150000,
+        "promptEvalDurationNs": 811115000,
+        "generationDurationNs": 2857341000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1939,
+        "outputTokens": 18,
+        "numCtx": 8192,
+        "latencyMs": 4114
+      },
+      "latencyMs": 4648,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": true,
+      "argumentsPass": true,
+      "pass": true
+    },
+    {
+      "id": "collect_options-2",
+      "repeat": 2,
+      "input": "Show the finished search results",
+      "family": "planning",
+      "expected": [
+        "collect_options"
+      ],
+      "actual": [
+        "collect_options"
+      ],
+      "commands": [
+        {
+          "op": "collect_options"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 3544277400,
+        "loadDurationNs": 345796900,
+        "promptEvalDurationNs": 609257000,
+        "generationDurationNs": 2338032000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1940,
+        "outputTokens": 18,
+        "numCtx": 8192,
+        "latencyMs": 3577
+      },
+      "latencyMs": 3926,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": true,
+      "argumentsPass": true,
+      "pass": true
+    },
+    {
+      "id": "collect_options-3",
+      "repeat": 2,
+      "input": "Collect the current offers",
+      "family": "planning",
+      "expected": [
+        "collect_options"
+      ],
+      "actual": [
+        "collect_options"
+      ],
+      "commands": [
+        {
+          "op": "collect_options"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 3646173500,
+        "loadDurationNs": 124108100,
+        "promptEvalDurationNs": 691776000,
+        "generationDurationNs": 2663251000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1939,
+        "outputTokens": 18,
+        "numCtx": 8192,
+        "latencyMs": 3671
+      },
+      "latencyMs": 4039,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": true,
+      "argumentsPass": true,
+      "pass": true
+    },
+    {
+      "id": "collect_options-4",
+      "repeat": 2,
+      "input": "Load completed flight search offers",
+      "family": "planning",
+      "expected": [
+        "collect_options"
+      ],
+      "actual": [
+        "collect_options"
+      ],
+      "commands": [
+        {
+          "op": "collect_options"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 3594564000,
+        "loadDurationNs": 92219200,
+        "promptEvalDurationNs": 618465000,
+        "generationDurationNs": 2727682000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1940,
+        "outputTokens": 18,
+        "numCtx": 8192,
+        "latencyMs": 3617
+      },
+      "latencyMs": 3873,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": true,
+      "argumentsPass": true,
+      "pass": true
+    },
+    {
+      "id": "collect_options-5",
+      "repeat": 2,
+      "input": "Show my returned offers",
+      "family": "planning",
+      "expected": [
+        "collect_options"
+      ],
+      "actual": [
+        "collect_options"
+      ],
+      "commands": [
+        {
+          "op": "collect_options"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 3367421800,
+        "loadDurationNs": 54875600,
+        "promptEvalDurationNs": 626785000,
+        "generationDurationNs": 2494033000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1939,
+        "outputTokens": 17,
+        "numCtx": 8192,
+        "latencyMs": 3396
+      },
+      "latencyMs": 3571,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": true,
+      "argumentsPass": true,
+      "pass": true
+    },
+    {
+      "id": "book_ticket-1",
+      "repeat": 2,
+      "input": "Book this flight",
+      "family": "booking",
+      "expected": [
+        "book_ticket"
+      ],
+      "actual": [
+        "select_option"
+      ],
+      "commands": [
+        {
+          "op": "select_option"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 1,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 3638467300,
+        "loadDurationNs": 16676000,
+        "promptEvalDurationNs": 588758000,
+        "generationDurationNs": 2950843000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1938,
+        "outputTokens": 16,
+        "numCtx": 8192,
+        "latencyMs": 3664
+      },
+      "latencyMs": 4007,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": false,
+      "argumentsPass": true,
+      "pass": false
+    },
+    {
+      "id": "book_ticket-2",
+      "repeat": 2,
+      "input": "Buy the selected tickets",
+      "family": "booking",
+      "expected": [
+        "book_ticket"
+      ],
+      "actual": [
+        "book_ticket"
+      ],
+      "commands": [
+        {
+          "op": "book_ticket"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 3710004200,
+        "loadDurationNs": 126961300,
+        "promptEvalDurationNs": 854253000,
+        "generationDurationNs": 2603886000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1939,
+        "outputTokens": 17,
+        "numCtx": 8192,
+        "latencyMs": 3730
+      },
+      "latencyMs": 4097,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": true,
+      "argumentsPass": true,
+      "pass": true
+    },
+    {
+      "id": "book_ticket-3",
+      "repeat": 2,
+      "input": "Purchase my ticket after review",
+      "family": "booking",
+      "expected": [
+        "book_ticket"
+      ],
+      "actual": [
+        "book_ticket"
+      ],
+      "commands": [
+        {
+          "op": "book_ticket"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 3572221500,
+        "loadDurationNs": 185739400,
+        "promptEvalDurationNs": 695608000,
+        "generationDurationNs": 2538023000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1940,
+        "outputTokens": 18,
+        "numCtx": 8192,
+        "latencyMs": 3599
+      },
+      "latencyMs": 3931,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": true,
+      "argumentsPass": true,
+      "pass": true
+    },
+    {
+      "id": "book_ticket-4",
+      "repeat": 2,
+      "input": "Reserve tickets for this itinerary",
+      "family": "booking",
+      "expected": [
+        "book_ticket"
+      ],
+      "actual": [
+        "book_ticket"
+      ],
+      "commands": [
+        {
+          "op": "book_ticket"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 4129241100,
+        "loadDurationNs": 196457000,
+        "promptEvalDurationNs": 686586000,
+        "generationDurationNs": 3106972000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1941,
+        "outputTokens": 19,
+        "numCtx": 8192,
+        "latencyMs": 4148
+      },
+      "latencyMs": 4401,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": true,
+      "argumentsPass": true,
+      "pass": true
+    },
+    {
+      "id": "book_ticket-5",
+      "repeat": 2,
+      "input": "I want to pay for this journey",
+      "family": "booking",
+      "expected": [
+        "book_ticket"
+      ],
+      "actual": [
+        "book_ticket"
+      ],
+      "commands": [
+        {
+          "op": "book_ticket"
+        }
+      ],
+      "modelCalls": 1,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 1,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 4675484900,
+        "loadDurationNs": 99677000,
+        "promptEvalDurationNs": 894934000,
+        "generationDurationNs": 3543629000,
+        "cachedPromptTokens": 1929,
+        "promptTokens": 1942,
+        "outputTokens": 20,
+        "numCtx": 8192,
+        "latencyMs": 4696
+      },
+      "latencyMs": 4948,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": true,
+      "argumentsPass": true,
+      "pass": true
+    },
+    {
+      "id": "multi-pdf-calendar",
+      "repeat": 2,
+      "input": "Export my itinerary PDF and download the calendar file",
+      "family": "utilities",
+      "expected": [
+        "export_pdf",
+        "export_calendar"
+      ],
+      "actual": [
+        "export_pdf"
+      ],
+      "commands": [
+        {
+          "op": "export_pdf"
+        }
+      ],
+      "modelCalls": 2,
+      "inference": {
+        "source": "llama",
+        "modelCalls": 2,
+        "verificationSkipped": 0,
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "totalDurationNs": 6314820800,
+        "loadDurationNs": 51216000,
+        "promptEvalDurationNs": 1041558000,
+        "generationDurationNs": 4880331000,
+        "cachedPromptTokens": 2232,
+        "promptTokens": 2248,
+        "outputTokens": 30,
+        "numCtx": 8192,
+        "latencyMs": 6350
+      },
+      "latencyMs": 6549,
+      "httpStatus": 200,
+      "executionState": "completed",
+      "error": null,
+      "intentPass": false,
+      "argumentsPass": true,
+      "pass": false
+    }
+  ],
+  "supplierSandbox": "not run",
+  "authorizedLiveProvider": "not run",
+  "summary": {
+    "total": 22,
+    "passed": 18,
+    "accuracy": 0.8181818181818182,
+    "families": {
+      "planning": {
+        "total": 10,
+        "passed": 10,
+        "accuracy": 1
+      },
+      "booking": {
+        "total": 10,
+        "passed": 8,
+        "accuracy": 0.8
+      },
+      "utilities": {
+        "total": 2,
+        "passed": 0,
+        "accuracy": 0
+      }
+    },
+    "executionFailures": 0
+  },
+  "codeUnchanged": true,
+  "acceptancePassed": false,
+  "modelProcess": {
+    "models": [
+      {
+        "name": "llama3.1:8b-instruct-q4_K_M",
+        "model": "llama3.1:8b-instruct-q4_K_M",
+        "size": 6247216577,
+        "digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "llama",
+          "families": [
+            "llama"
+          ],
+          "parameter_size": "8.0B",
+          "quantization_level": "Q4_K_M"
+        },
+        "expires_at": "2026-09-29T16:31:39.4272304-04:00",
+        "size_vram": 0,
+        "context_length": 8192
+      },
+      {
+        "name": "llama3.2:latest",
+        "model": "llama3.2:latest",
+        "size": 2561524365,
+        "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "llama",
+          "families": [
+            "llama"
+          ],
+          "parameter_size": "3.2B",
+          "quantization_level": "Q4_K_M"
+        },
+        "expires_at": "2026-09-29T16:28:04.447361-04:00",
+        "size_vram": 0,
+        "context_length": 4096
+      }
+    ]
+  },
+  "finishedAt": "2026-09-29T20:26:39.638Z",
+  "qualityPassed": false
+}

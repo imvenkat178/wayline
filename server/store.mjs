@@ -15,6 +15,7 @@ import { promisify } from "node:util";
 import { mkdirSync, readFileSync, writeFileSync, chmodSync, existsSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { DomainError } from "./domain/journeys.mjs";
+import { runMigrations, migrationStatus } from "./migrations.mjs";
 import {
   generateSecret,
   verifyTotp,
@@ -45,6 +46,7 @@ export class Store {
     key = process.env.DATA_ENCRYPTION_KEY,
     production = process.env.NODE_ENV === "production",
     backups = false,
+    migrate = true,
   } = {}) {
     mkdirSync(directory, { recursive: true, mode: 0o700 });
     if (existsSync(join(directory, ".restore-lock")))
@@ -67,34 +69,60 @@ export class Store {
     chmodSync(join(directory, "wayline.sqlite"), 0o600);
     if (backups && this.db.prepare("SELECT name FROM sqlite_master WHERE name='users'").get())
       createBackup(this, { reason: "pre-migration" });
-    this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
-   CREATE TABLE IF NOT EXISTS schema_version(version INTEGER PRIMARY KEY,applied_at TEXT NOT NULL) STRICT;
-   CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email_hash TEXT UNIQUE,password_hash TEXT,profile TEXT NOT NULL,created_at INTEGER NOT NULL) STRICT;
-   CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,csrf TEXT NOT NULL,expires_at INTEGER NOT NULL,created_at INTEGER NOT NULL DEFAULT 0,user_agent TEXT,last_seen_at INTEGER NOT NULL DEFAULT 0) STRICT;
-   CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
-   CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at);
-   CREATE TABLE IF NOT EXISTS mfa(user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,secret TEXT NOT NULL,enabled INTEGER NOT NULL DEFAULT 0,recovery_codes TEXT,created_at INTEGER NOT NULL,confirmed_at INTEGER,pending_secret TEXT,pending_created_at INTEGER,last_counter INTEGER) STRICT;
-   CREATE TABLE IF NOT EXISTS pending_logins(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,expires_at INTEGER NOT NULL) STRICT;
-   CREATE INDEX IF NOT EXISTS idx_pending_logins_user ON pending_logins(user_id);
-   CREATE TABLE IF NOT EXISTS recovery_tokens(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,expires_at INTEGER NOT NULL,used_at INTEGER) STRICT;
-   CREATE INDEX IF NOT EXISTS idx_recovery_tokens_user ON recovery_tokens(user_id);
-   CREATE TABLE IF NOT EXISTS retained_transactions(id TEXT PRIMARY KEY,payload TEXT NOT NULL,expires_at INTEGER NOT NULL) STRICT;
-   CREATE TABLE IF NOT EXISTS records(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,kind TEXT NOT NULL,payload TEXT NOT NULL,version INTEGER NOT NULL DEFAULT 1,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,expires_at INTEGER,dedupe_hash TEXT) STRICT;
-   CREATE TABLE IF NOT EXISTS journey_observations(journey_id TEXT PRIMARY KEY REFERENCES records(id) ON DELETE CASCADE,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,journey_version INTEGER NOT NULL,payload TEXT NOT NULL,observed_at INTEGER NOT NULL) STRICT;
-   CREATE INDEX IF NOT EXISTS idx_records_user_kind_time ON records(user_id,kind,updated_at DESC);
-   CREATE INDEX IF NOT EXISTS idx_records_expiry ON records(expires_at) WHERE expires_at IS NOT NULL;
-   CREATE TABLE IF NOT EXISTS shares(id TEXT PRIMARY KEY,token_hash TEXT UNIQUE NOT NULL,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,journey_id TEXT NOT NULL REFERENCES records(id) ON DELETE CASCADE,scopes TEXT NOT NULL,expires_at INTEGER NOT NULL) STRICT;
-   CREATE INDEX IF NOT EXISTS idx_shares_user ON shares(user_id);
-   CREATE TABLE IF NOT EXISTS audit(id TEXT PRIMARY KEY,user_id TEXT,action TEXT NOT NULL,resource_id TEXT,at INTEGER NOT NULL) STRICT;
-   CREATE INDEX IF NOT EXISTS idx_audit_user_time ON audit(user_id,at DESC);
-   CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,kind TEXT NOT NULL,payload TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',attempts INTEGER NOT NULL DEFAULT 0,max_attempts INTEGER NOT NULL DEFAULT 8,interval_ms INTEGER,run_at INTEGER NOT NULL,leased_until INTEGER,leased_by TEXT,lease_token TEXT,last_error TEXT,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,user_id TEXT REFERENCES users(id) ON DELETE CASCADE) STRICT;
-   CREATE INDEX IF NOT EXISTS idx_jobs_status_run ON jobs(status,run_at);
-   CREATE UNIQUE INDEX IF NOT EXISTS idx_jobs_recurring_kind ON jobs(kind) WHERE interval_ms IS NOT NULL;
-   INSERT OR IGNORE INTO schema_version VALUES(1,datetime('now')); PRAGMA optimize;`);
-    this.migrateSessionColumns();
-    this.migrateJobsColumns();
-    this.migrateMfaColumns();
-    this.migrateRecordsColumns();
+    this.db.exec("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;");
+    // The schema lives in server/migrations.mjs (ROADMAP G12.1). `migrate: false` opens the
+    // database without changing it, for `npm run db:status`.
+    if (migrate) {
+      try {
+        this.migrationsApplied = runMigrations(this);
+      } catch (error) {
+        // Release the file so an operator can inspect or restore it while no server runs.
+        this.db.close();
+        throw error;
+      }
+      this.db.exec("PRAGMA optimize;");
+    }
+  }
+  migrationStatus() {
+    return migrationStatus(this.db);
+  }
+  messagingHash(value) {
+    return createHmac('sha256', this.key).update('wayline:messaging:' + value).digest('hex');
+  }
+  messagingDecode(row) {
+    return row ? {...this.decrypt(row.payload), id:row.id, kind:row.kind, userId:row.user_id, phoneHash:row.phone_hash, version:row.version, expiresAt:row.expires_at, createdAt:row.created_at} : null;
+  }
+  messagingGet(id) {
+    return this.messagingDecode(this.db.prepare('SELECT * FROM messaging WHERE id=? AND expires_at>?').get(id,Date.now()));
+  }
+  messagingFind(kind, {userId, phoneHash, uniqueKey} = {}) {
+    return this.messagingDecode(this.db.prepare('SELECT * FROM messaging WHERE kind=? AND expires_at>? AND (? IS NULL OR user_id=?) AND (? IS NULL OR phone_hash=?) AND (? IS NULL OR unique_key=?) ORDER BY created_at DESC LIMIT 1').get(kind,Date.now(),userId??null,userId??null,phoneHash??null,phoneHash??null,uniqueKey??null,uniqueKey??null));
+  }
+  messagingList(userId, kind) {
+    return this.db.prepare('SELECT * FROM messaging WHERE expires_at>? AND (? IS NULL OR user_id=?) AND (? IS NULL OR kind=?) ORDER BY created_at,rowid').all(Date.now(),userId??null,userId??null,kind??null,kind??null).map(row=>this.messagingDecode(row));
+  }
+  messagingPut(kind,value,{id=randomUUID(),userId=null,phoneHash=null,uniqueKey=null,expiresAt=Date.now()+7*86400000,expectedVersion}={}) {
+    const old=this.db.prepare('SELECT * FROM messaging WHERE id=?').get(id);
+    if(old && (old.version!==expectedVersion || old.kind!==kind)) throw new DomainError('Messaging state changed. Refresh and retry.',409,'VERSION_CONFLICT');
+    const payload={...value}; for(const key of ['id','kind','userId','phoneHash','version','createdAt','expiresAt'])delete payload[key];
+    if(old)this.db.prepare('UPDATE messaging SET payload=?,version=version+1,updated_at=?,expires_at=? WHERE id=?').run(this.encrypt(payload),Date.now(),expiresAt,id);
+    else this.db.prepare('INSERT INTO messaging VALUES(?,?,?,?,?,?,1,?,?,?)').run(id,kind,userId,phoneHash,uniqueKey,this.encrypt(payload),expiresAt,Date.now(),Date.now());
+    return this.messagingGet(id);
+  }
+  messagingRemove(id) { this.db.prepare('DELETE FROM messaging WHERE id=?').run(id); }
+  messagingAdopt(id,userId) {this.db.prepare('UPDATE messaging SET user_id=? WHERE id=? AND user_id IS NULL').run(userId,id);return this.messagingGet(id);}
+  // Data-access boundary (ROADMAP G12.5): routes and job handlers call these instead of writing
+  // SQL, so a future PostgreSQL store only has to implement Store methods.
+  jobLeaseHeld(job) {
+    return !!this.db
+      .prepare("SELECT id FROM jobs WHERE id=? AND lease_token=? AND status='leased'")
+      .get(job.id, job.lease_token);
+  }
+  recentReports(since) {
+    return this.db
+      .prepare("SELECT user_id,payload FROM records WHERE kind='report' AND created_at>?")
+      .all(since)
+      .map((row) => ({ user: row.user_id, ...this.decrypt(row.payload) }));
   }
   // R06: a database created before alert dedup had a real database constraint has no
   // dedupe_hash column -- every existing row is NULL there, which the partial unique index
@@ -948,11 +976,14 @@ export class Store {
       sessions: this.sessions(userId, null),
       mfa: this.mfaStatus(userId),
       shares: this.shares(userId),
+      messaging: this.messagingList(userId),
       audit: this.audits(userId),
     };
   }
   deleteHistory(userId) {
     this.transaction(() => {
+      this.db.prepare("DELETE FROM messaging WHERE user_id=? AND kind IN ('inbound','outbound','tracking')").run(userId);
+      this.db.prepare("DELETE FROM jobs WHERE user_id=? AND kind IN ('sms-inbound','sms-deliver','sms-finish')").run(userId);
       this.db
         .prepare(
           "DELETE FROM records WHERE user_id=? AND kind IN ('journey','ticket','claim','alert','agent','report','search','recovery','idempotency','order','quote','pending-action','shopping-search','shopping-review','travel-comparison','price-watch','supplier-operation','supplier-event','conversation','conversation-turn','trip-draft','draft-revision','candidate-set','draft-scenario','conversation-execution','conversation-clarification','booking-details','booking-review','booking-change-search','supplier-recovery','provider-checkout','supplier-monitor','airport-reference','flight-observation')",
@@ -990,6 +1021,7 @@ export class Store {
     if (this.backupsEnabled) purgeBackupsAfterDeletion(this);
   }
   cleanup(now = Date.now()) {
+    this.db.prepare('DELETE FROM messaging WHERE expires_at<=?').run(now);
     this.db.prepare('DELETE FROM retained_transactions WHERE expires_at<=?').run(now);
     this.db.prepare("DELETE FROM sessions WHERE expires_at<=?").run(now);
     this.db.prepare("DELETE FROM shares WHERE expires_at<=?").run(now);

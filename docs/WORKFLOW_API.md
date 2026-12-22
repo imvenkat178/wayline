@@ -38,3 +38,9 @@ Saved flight comparisons support GET /api/shopping/saved/:id/itinerary, /calenda
 POST /api/shopping/checkouts prepares an owner/version/expiry-bound provider handoff. Its returned /open endpoint validates the current selection and approved HTTPS destination before redirecting. Opening a link never confirms a purchase.
 
 See [workflow coverage](TRAVELER_WORKFLOW_COVERAGE.md) for each action's automated tests, and [provider readiness](PROVIDER_READINESS.md) for gates and integration prerequisites.
+
+## Text Wayline journey assistance
+
+SMS uses the selected shared conversation and trusted server-only shortcut commands. The HTTP request body cannot set channel authority or inject a trusted command. Stable labeled selections/comparisons/details resolve delivered option IDs before execution, preserving set/version/expiry checks. Naming changes conversation metadata only; journey save and changes still use authenticated reviews.
+
+A direct versioned conversation turn with `command: {op: "prepare_recovery", reachedPlace: "South Station", maxExtraCents: 3000}` prepares transit alternatives from a resolved, traveler-reported location. It does not update the saved journey or tickets. Ambiguous places clarify; provider errors have no sample fallback. Reported-position previews do not authorize a replacement: authenticated application still validates current journey position, version and exact alternative. Flight recovery continues through the supplier booking controls. SMS MISSED/AT uses this same validated command after ten-minute, draft-bound intake. See [Text Wayline](TEXT_WAYLINE.md).

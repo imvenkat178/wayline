@@ -1,9 +1,11 @@
 import {processJobs} from './jobs.mjs';
-const foregroundKinds=['conversation-execution','shopping-query','shopping-connection','booking-operation'];
+const foregroundKinds=['conversation-execution','shopping-query','shopping-connection','booking-operation','sms-inbound','sms-finish','sms-deliver'];
 const definitions=[
  {name:'conversation',kinds:['conversation-execution']},
  {name:'shopping',kinds:['shopping-query','shopping-connection']},
  {name:'transaction',kinds:['booking-operation']},
+ {name:'sms-inbound',kinds:['sms-inbound']},
+ {name:'sms-delivery',kinds:['sms-finish','sms-deliver']},
  {name:'maintenance',excludeKinds:foregroundKinds}
 ];
 // Separate bounded lanes prevent a slow provider or backup from blocking local

@@ -8,6 +8,8 @@ import { defaultChatProvider } from '../adapters/llm.mjs';
 import { planConversation, compileInstruction, protectChatInput } from './conversationPlanner.mjs';
 import { runWorkspaceTurn, workspaceSnapshot } from './tripWorkspace.mjs';
 import { actionById } from '../../shared/travelerActions.mjs';
+import { assertChannelAuthority } from './channelAuthority.mjs';
+import { workspaceCommand } from './workspaceInterpreter.mjs';
 const controllers=new Map();
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const terminal=e=>['completed','failed','cancelled'].includes(e.state);
@@ -17,10 +19,11 @@ function update(store,userId,id,patch,event) {
   if(old.state==='cancelled')return old;
   return store.put(userId,'conversation-execution',{...old,...patch,events:[...old.events,{sequence:(old.events.at(-1)?.sequence??0)+1,at:new Date().toISOString(),...event}].slice(-100)}, {id,expectedVersion:old.version});
 }
-export function submitConversationExecution(store,userId,conversationId,request,{enqueue=true}={}) {
+export function submitConversationExecution(store,userId,conversationId,request,{enqueue=true,channel='web',bindingId=null,generation=null,trustedCommand=null}={}) {
+  if(trustedCommand)trustedCommand=workspaceCommand.parse(trustedCommand);
   protectChatInput(request.input);
   if(typeof request.clientTurnId!=='string'||!request.clientTurnId||request.clientTurnId.length>100)throw new DomainError('A client turn ID is required.');
-  const id=digest([userId,conversationId,request.clientTurnId]), requestHash=digest({input:request.input,expectedVersion:request.expectedVersion,visibleSetId:request.visibleSetId});
+  const id=digest([userId,conversationId,request.clientTurnId]), requestHash=digest({input:request.input,expectedVersion:request.expectedVersion,visibleSetId:request.visibleSetId,...(trustedCommand?{trustedCommand}:{})});
   return store.transaction(()=>{
     const c=store.get(userId,conversationId,'conversation'),draft=store.get(userId,c.draftId,'trip-draft');
     const old=store.list(userId,'conversation-execution').find(x=>x.id===id);
@@ -28,7 +31,7 @@ export function submitConversationExecution(store,userId,conversationId,request,
     if(c.executionId){const active=store.list(userId,'conversation-execution').find(x=>x.id===c.executionId);if(active&&!terminal(active))throw new DomainError('Another conversation turn is running.',409,'TURN_PENDING');}
     if(draft.version!==request.expectedVersion)throw new DomainError('This trip changed. Refresh before continuing.',409,'VERSION_CONFLICT');
     if(request.visibleSetId && store.get(userId,request.visibleSetId,'candidate-set').conversationId!==c.id)throw new DomainError('Results belong to another conversation.',404);
-    const execution=store.put(userId,'conversation-execution',{schemaVersion:1,conversationId,requestHash,input:request.input,clientTurnId:request.clientTurnId,expectedVersion:request.expectedVersion,visibleSetId:request.visibleSetId ?? null,state:'queued',steps:[],events:[{sequence:1,at:new Date().toISOString(),type:'queued',message:'Waiting for local Llama'}]}, {id,expiresAt:c.expiresAt});
+    const execution=store.put(userId,'conversation-execution',{schemaVersion:1,channel,bindingId,generation,conversationId,requestHash,input:request.input,clientTurnId:request.clientTurnId,expectedVersion:request.expectedVersion,visibleSetId:request.visibleSetId ?? null,trustedCommand,state:'queued',steps:[],events:[{sequence:1,at:new Date().toISOString(),type:'queued',message:'Waiting for planning'}]}, {id,expiresAt:c.expiresAt});
     store.put(userId,'conversation',{...c,executionId:id},{id:c.id,expectedVersion:c.version});
     if(enqueue)enqueueJob(store,'conversation-execution',{userId,executionId:id},{userId,maxAttempts:3});
     return execution;
@@ -54,11 +57,13 @@ export function cancelConversationExecution(store,userId,id) {
 export async function runConversationExecution(store,userId,id,travel,provider=defaultChatProvider()) {
   let e=get(store,userId,id);if(terminal(e))return e;
   const controller=new AbortController();controllers.set(id,controller);
+  const authority={channel:e.channel,assertActive:()=>{if(!travel.assertSmsActive)throw new DomainError('SMS authority is unavailable.',403);travel.assertSmsActive(e);}};
   try {
+    assertChannelAuthority(authority,{op:'clarify'});
     let snapshot=workspaceSnapshot(store,userId,e.conversationId);
     if(!e.plan) {
       e=update(store,userId,id,{state:'interpreting'},{type:'interpreting',message:'Understanding your request with local Llama'});
-      const plan=await planConversation(e.input,snapshot.draft,{hasOptions:!!snapshot.draft.activeSetId,clarification:snapshot.conversation.clarification,scenarios:snapshot.scenarios.map(s=>s.name)},provider,{signal:controller.signal});
+      const plan=e.trustedCommand?{commands:[{op:e.trustedCommand.op,text:e.input}],inference:{source:'shortcut',modelCalls:0}}:await planConversation(e.input,snapshot.draft,{hasOptions:!!snapshot.draft.activeSetId,clarification:snapshot.conversation.clarification,scenarios:snapshot.scenarios.map(s=>s.name)},provider,{signal:controller.signal});
       if(get(store,userId,id).state==='cancelled')return get(store,userId,id);
       e=update(store,userId,id,{plan:plan.commands,inference:plan.inference,state:'executing'},{type:'planned',message:plan.inference.source==='llama'?`${plan.commands.length} validated instruction(s)`:'Visible fallback: '+plan.inference.reason});
     }
@@ -68,9 +73,14 @@ export async function runConversationExecution(store,userId,id,travel,provider=d
       snapshot=workspaceSnapshot(store,userId,e.conversationId);
       let step=e.steps[index];
       if(!step) {
-        let command=compileInstruction(e.plan[index],snapshot.draft,{clarification:snapshot.conversation.clarification});
+        let command=e.trustedCommand??compileInstruction(e.plan[index],snapshot.draft,{clarification:snapshot.conversation.clarification});
+        // Device coordinates are traveler evidence, never a model or rules output.
+        if(!e.trustedCommand&&/^coordinate:/i.test(command.reachedPlace??''))command={op:'clarify'};
+        assertChannelAuthority(authority,command);
         command=await resolveFlightCommand(store,userId,command,e.plan[index],snapshot,compileInstruction);
-        command=await resolveSurfaceCommand(command,e.plan[index],snapshot,travel,compileInstruction);
+        // A trusted patch (SMS USUAL) already carries resolved endpoints and times localized to
+        // the saved route; re-reading the raw text here would overwrite them.
+        if(!e.trustedCommand?.patch)command=await resolveSurfaceCommand(command,e.plan[index],snapshot,travel,compileInstruction);
         if(controller.signal.aborted)return get(store,userId,id);
         if(command.patch && (command.patch.mode ?? snapshot.draft.constraints.mode)==='sample') {
           for(const endpoint of ['from','to'])if(typeof command.patch[endpoint]==='string') {
@@ -91,7 +101,8 @@ export async function runConversationExecution(store,userId,id,travel,provider=d
         const steps=[...e.steps];steps[index]=step;
         e=update(store,userId,id,{steps},{type:'step-started',index,action:command.op,message:actionById[command.op].description});
       }
-      snapshot=await runWorkspaceTurn(store,userId,e.conversationId,step.request,travel,{available:false});
+      assertChannelAuthority(authority,step.request.command);
+      snapshot=await runWorkspaceTurn(store,userId,e.conversationId,step.request,travel,{available:false},authority);
       if(get(store,userId,id).state==='cancelled')return get(store,userId,id);
       e=get(store,userId,id);const steps=[...e.steps];steps[index]={...step,state:'completed',draftVersion:snapshot.draft.version};
       e=update(store,userId,id,{steps},{type:'step-completed',index,action:step.request.command.op,message:'Completed'});
@@ -110,7 +121,7 @@ export async function runConversationExecution(store,userId,id,travel,provider=d
       store.put(userId,'conversation',{...c,clarification},{id:c.id,expectedVersion:c.version});
       return update(store,userId,id,{state:'completed',needsInput:true,clarification},{type:'clarification',message:error.message});
     }
-    return update(store,userId,id,{state:'failed',error:error instanceof DomainError?error.message:'The local model or provider could not complete this turn. Retry or use direct controls.'},{type:'failed',message:error instanceof DomainError?error.message:'Execution interrupted'});
+    return update(store,userId,id,{state:'failed',protectedPanel:error.protectedPanel??null,error:error instanceof DomainError?error.message:'The local model or provider could not complete this turn. Retry or use direct controls.'},{type:'failed',message:error instanceof DomainError?error.message:'Execution interrupted'});
   } finally {if(controllers.get(id)===controller)controllers.delete(id);}
 }
 

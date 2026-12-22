@@ -1,3 +1,4 @@
+import { easternMorning } from './helpers/evaluationDates.mjs';
 // Independent acceptance prompts; never imported by application code.
 const prompts={
 search_options:'Find a trip from Boston to New York tomorrow at 9 am|Search flights from BOS to JFK tomorrow at 9 am|Refresh options for my route|Find routes from bos to nyc tomorrow at 10 am|Search again with these requirements',
@@ -55,13 +56,13 @@ corpus.push(
 );
 
 const flightDay=new Date(Date.now()+30*86400000).toISOString().slice(0,10),returnDay=new Date(Date.now()+35*86400000).toISOString().slice(0,10),flexDay=new Date(Date.now()+31*86400000).toISOString().slice(0,10);
-const flightSetup=flightDay+'T13:00:00.000Z';
+const flightSetup=easternMorning(flightDay);
 corpus.push(
 {id:'flight-scope-return',flightSetup,input:'Find flights from BOS to JFK on '+flightDay+' at 9 am returning on '+returnDay,expected:['search_options'],patch:{returnDate:returnDay}},
 {id:'flight-scope-return-edit',flightSetup,input:'Return on '+returnDay,expected:['update_constraints'],patch:{returnDate:returnDay}},
 {id:'flight-scope-flexible',flightSetup,input:'Also check '+flexDay,expected:['update_constraints','search_options'],oneOf:true,patch:{flexibleDates:[flexDay]}},
 {id:'flight-scope-airport',flightSetup,input:'Also arrive at LGA',expected:['update_constraints'],patch:{destinationAirports:['LGA']}},
-{id:'flight-scope-multi-city',flightSetup,input:'Search multi-city: BOS to JFK on '+flightDay+' at 9 am; JFK to BOS on '+returnDay+' at 9 am',expected:['search_options'],patch:{returnDate:null,additionalFlights:[{from:'JFK',to:'BOS',departure:returnDay+'T13:00:00.000Z'}]}},
+{id:'flight-scope-multi-city',flightSetup,input:'Search multi-city: BOS to JFK on '+flightDay+' at 9 am; JFK to BOS on '+returnDay+' at 9 am',expected:['search_options'],patch:{returnDate:null,additionalFlights:[{from:'JFK',to:'BOS',departure:easternMorning(returnDay)}]}},
 {id:'flight-scope-return-missing',flightSetup,input:'Find round-trip flights from BOS to JFK on '+flightDay+' at 9 am',expected:['search_options'],clarification:true},
 {id:'flight-scope-flexible-missing',flightSetup,input:'Search flights with flexible dates',expected:['search_options'],clarification:true},
 {id:'flight-scope-hypothetical-return',flightSetup,input:'What if I return on '+returnDay+'?',expected:['branch_scenario']}

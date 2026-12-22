@@ -1,0 +1,985 @@
+{
+  "schemaVersion": 1,
+  "validationClass": "real Llama with fixture inventory",
+  "model": "llama3.1:8b-instruct-q4_K_M",
+  "digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+  "numCtx": 8192,
+  "temperature": 0,
+  "startedAt": "2026-09-29T21:32:25.325Z",
+  "journeys": [
+    {
+      "name": "purchase, reload, exchange, refund request and payment record",
+      "repeat": 1,
+      "steps": [
+        {
+          "input": "I want to book the selected flight",
+          "expected": "book_ticket",
+          "actual": [
+            "book_ticket"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 4579,
+          "state": "completed"
+        },
+        {
+          "input": "Show my booking payment and ticket issuance status",
+          "expected": "order_status",
+          "actual": [
+            "order_status"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 4677,
+          "state": "completed"
+        },
+        {
+          "input": "I want to change my booked flight",
+          "expected": "exchange_ticket",
+          "actual": [
+            "exchange_ticket"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 4391,
+          "state": "completed"
+        },
+        {
+          "input": "Get a refund quote for my booking",
+          "expected": "refund_ticket",
+          "actual": [
+            "refund_ticket"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 4609,
+          "state": "completed"
+        },
+        {
+          "input": "Retrieve my booking receipt",
+          "expected": "ticket_receipt",
+          "actual": [
+            "ticket_receipt"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 4169,
+          "state": "completed"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "planning, comparison, hypothetical change, reload and imported ticket",
+      "repeat": 1,
+      "steps": [
+        {
+          "input": "Search for routes using these trip requirements",
+          "expected": "search_options",
+          "actual": [
+            "search_options"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 6363,
+          "state": "completed"
+        },
+        {
+          "input": "Compare these options by price and travel time",
+          "expected": "compare_options",
+          "actual": [
+            "compare_options"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 5176,
+          "state": "completed"
+        },
+        {
+          "input": "Select the cheapest option",
+          "expected": "select_option",
+          "actual": [
+            "select_option"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 4680,
+          "state": "completed"
+        },
+        {
+          "input": "What if I leave two hours later?",
+          "expected": "branch_scenario",
+          "actual": [
+            "branch_scenario"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 6026,
+          "state": "completed"
+        },
+        {
+          "input": "Import a ticket into my wallet",
+          "expected": "manage_tickets",
+          "actual": [
+            "manage_tickets"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 4949,
+          "state": "completed"
+        },
+        {
+          "input": "Show my traveler profiles",
+          "expected": "manage_travelers",
+          "actual": [
+            "manage_travelers"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 4615,
+          "state": "completed"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "commutes, passes, price watches, sharing and flight exports",
+      "repeat": 1,
+      "steps": [
+        {
+          "input": "Schedule my weekday commute",
+          "expected": "manage_commutes",
+          "actual": [
+            "manage_commutes"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 5106,
+          "state": "completed"
+        },
+        {
+          "input": "Pause my commute",
+          "expected": "manage_commutes",
+          "actual": [
+            "manage_commutes"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3625,
+          "state": "completed"
+        },
+        {
+          "input": "Add a transit pass",
+          "expected": "manage_passes",
+          "actual": [
+            "manage_passes"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 4054,
+          "state": "completed"
+        },
+        {
+          "input": "Set a price alert",
+          "expected": "manage_watches",
+          "actual": [
+            "manage_watches"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3386,
+          "state": "completed"
+        },
+        {
+          "input": "Stop my fare watch",
+          "expected": "manage_watches",
+          "actual": [
+            "manage_watches"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3554,
+          "state": "completed"
+        },
+        {
+          "input": "Share my journey",
+          "expected": "share_trip",
+          "actual": [
+            "share_trip"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3036,
+          "state": "completed"
+        },
+        {
+          "input": "Revoke my shared trip link",
+          "expected": "revoke_share",
+          "actual": [
+            "revoke_share"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 4193,
+          "state": "completed"
+        },
+        {
+          "input": "Add this itinerary to my calendar",
+          "expected": "export_calendar",
+          "actual": [
+            "export_calendar"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3512,
+          "state": "completed"
+        },
+        {
+          "input": "Download my itinerary PDF",
+          "expected": "export_pdf",
+          "actual": [
+            "export_pdf"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3637,
+          "state": "completed"
+        },
+        {
+          "input": "Make my trip available offline",
+          "expected": "offline_pack",
+          "actual": [
+            "offline_pack"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3889,
+          "state": "completed"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "supplier recovery, completed travel, reload and cancellation review",
+      "repeat": 1,
+      "steps": [
+        {
+          "input": "Show my travel alert settings",
+          "expected": "manage_notifications",
+          "actual": [
+            "manage_notifications"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3617,
+          "state": "completed"
+        },
+        {
+          "input": "Prepare a backup route for this disruption",
+          "expected": "prepare_recovery",
+          "actual": [
+            "prepare_recovery"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3804,
+          "state": "completed"
+        },
+        {
+          "input": "Cancel my booked ticket",
+          "expected": "cancel_ticket",
+          "actual": [
+            "cancel_ticket"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3265,
+          "state": "completed"
+        },
+        {
+          "input": "Show my booking status",
+          "expected": "order_status",
+          "actual": [
+            "order_status"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3488,
+          "state": "completed"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "asynchronous progress, reconnect, replay and cancellation",
+      "repeat": 1,
+      "steps": [
+        {
+          "input": "Show my traveler profiles",
+          "actual": [
+            "manage_travelers"
+          ],
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3387,
+          "state": "completed"
+        },
+        {
+          "input": "Show my saved transit passes",
+          "source": "llama",
+          "modelCalls": 1,
+          "state": "cancelled",
+          "assertion": "Real model response discarded after HTTP cancellation; no actions or messages committed"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "return-date clarification, reload, flexible airports and multi-city",
+      "repeat": 1,
+      "steps": [
+        {
+          "input": "Find round-trip flights from BOS to JFK on 2026-10-29 at 9 am",
+          "planned": [
+            "search_options"
+          ],
+          "actual": [],
+          "modelCalls": 1,
+          "source": "llama",
+          "latencyMs": 7440,
+          "state": "completed"
+        },
+        {
+          "input": "2026-11-03",
+          "planned": [
+            "update_constraints"
+          ],
+          "actual": [
+            "search_options"
+          ],
+          "modelCalls": 2,
+          "source": "llama",
+          "latencyMs": 14038,
+          "state": "completed"
+        },
+        {
+          "input": "Also check 2026-10-30",
+          "planned": [
+            "update_constraints"
+          ],
+          "actual": [
+            "update_constraints"
+          ],
+          "modelCalls": 2,
+          "source": "llama",
+          "latencyMs": 7169,
+          "state": "completed"
+        },
+        {
+          "input": "Also arrive at LGA",
+          "planned": [
+            "update_constraints"
+          ],
+          "actual": [
+            "update_constraints"
+          ],
+          "modelCalls": 2,
+          "source": "llama",
+          "latencyMs": 5090,
+          "state": "completed"
+        },
+        {
+          "input": "Search multi-city: BOS to JFK on 2026-10-29 at 9 am; JFK to BOS on 2026-11-03 at 9 am",
+          "planned": [
+            "search_options"
+          ],
+          "actual": [
+            "search_options"
+          ],
+          "modelCalls": 1,
+          "source": "llama",
+          "latencyMs": 11035,
+          "state": "completed"
+        },
+        {
+          "input": "What if I return on 2026-11-03?",
+          "planned": [
+            "branch_scenario"
+          ],
+          "actual": [
+            "branch_scenario"
+          ],
+          "modelCalls": 1,
+          "source": "llama",
+          "latencyMs": 5377,
+          "state": "completed"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "purchase, reload, exchange, refund request and payment record",
+      "repeat": 2,
+      "steps": [
+        {
+          "input": "I want to book the selected flight",
+          "expected": "book_ticket",
+          "actual": [
+            "book_ticket"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 5222,
+          "state": "completed"
+        },
+        {
+          "input": "Show my booking payment and ticket issuance status",
+          "expected": "order_status",
+          "actual": [
+            "order_status"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 4021,
+          "state": "completed"
+        },
+        {
+          "input": "I want to change my booked flight",
+          "expected": "exchange_ticket",
+          "actual": [
+            "exchange_ticket"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 4238,
+          "state": "completed"
+        },
+        {
+          "input": "Get a refund quote for my booking",
+          "expected": "refund_ticket",
+          "actual": [
+            "refund_ticket"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 4752,
+          "state": "completed"
+        },
+        {
+          "input": "Retrieve my booking receipt",
+          "expected": "ticket_receipt",
+          "actual": [
+            "ticket_receipt"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3100,
+          "state": "completed"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "planning, comparison, hypothetical change, reload and imported ticket",
+      "repeat": 2,
+      "steps": [
+        {
+          "input": "Search for routes using these trip requirements",
+          "expected": "search_options",
+          "actual": [
+            "search_options"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 5274,
+          "state": "completed"
+        },
+        {
+          "input": "Compare these options by price and travel time",
+          "expected": "compare_options",
+          "actual": [
+            "compare_options"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 8793,
+          "state": "completed"
+        },
+        {
+          "input": "Select the cheapest option",
+          "expected": "select_option",
+          "actual": [
+            "select_option"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 5645,
+          "state": "completed"
+        },
+        {
+          "input": "What if I leave two hours later?",
+          "expected": "branch_scenario",
+          "actual": [
+            "branch_scenario"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 6911,
+          "state": "completed"
+        },
+        {
+          "input": "Import a ticket into my wallet",
+          "expected": "manage_tickets",
+          "actual": [
+            "manage_tickets"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 4938,
+          "state": "completed"
+        },
+        {
+          "input": "Show my traveler profiles",
+          "expected": "manage_travelers",
+          "actual": [
+            "manage_travelers"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 4260,
+          "state": "completed"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "commutes, passes, price watches, sharing and flight exports",
+      "repeat": 2,
+      "steps": [
+        {
+          "input": "Schedule my weekday commute",
+          "expected": "manage_commutes",
+          "actual": [
+            "manage_commutes"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 4955,
+          "state": "completed"
+        },
+        {
+          "input": "Pause my commute",
+          "expected": "manage_commutes",
+          "actual": [
+            "manage_commutes"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3852,
+          "state": "completed"
+        },
+        {
+          "input": "Add a transit pass",
+          "expected": "manage_passes",
+          "actual": [
+            "manage_passes"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 4166,
+          "state": "completed"
+        },
+        {
+          "input": "Set a price alert",
+          "expected": "manage_watches",
+          "actual": [
+            "manage_watches"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 4470,
+          "state": "completed"
+        },
+        {
+          "input": "Stop my fare watch",
+          "expected": "manage_watches",
+          "actual": [
+            "manage_watches"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3737,
+          "state": "completed"
+        },
+        {
+          "input": "Share my journey",
+          "expected": "share_trip",
+          "actual": [
+            "share_trip"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3905,
+          "state": "completed"
+        },
+        {
+          "input": "Revoke my shared trip link",
+          "expected": "revoke_share",
+          "actual": [
+            "revoke_share"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 5793,
+          "state": "completed"
+        },
+        {
+          "input": "Add this itinerary to my calendar",
+          "expected": "export_calendar",
+          "actual": [
+            "export_calendar"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 5266,
+          "state": "completed"
+        },
+        {
+          "input": "Download my itinerary PDF",
+          "expected": "export_pdf",
+          "actual": [
+            "export_pdf"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3819,
+          "state": "completed"
+        },
+        {
+          "input": "Make my trip available offline",
+          "expected": "offline_pack",
+          "actual": [
+            "offline_pack"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3977,
+          "state": "completed"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "supplier recovery, completed travel, reload and cancellation review",
+      "repeat": 2,
+      "steps": [
+        {
+          "input": "Show my travel alert settings",
+          "expected": "manage_notifications",
+          "actual": [
+            "manage_notifications"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3956,
+          "state": "completed"
+        },
+        {
+          "input": "Prepare a backup route for this disruption",
+          "expected": "prepare_recovery",
+          "actual": [
+            "prepare_recovery"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 4391,
+          "state": "completed"
+        },
+        {
+          "input": "Cancel my booked ticket",
+          "expected": "cancel_ticket",
+          "actual": [
+            "cancel_ticket"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3187,
+          "state": "completed"
+        },
+        {
+          "input": "Show my booking status",
+          "expected": "order_status",
+          "actual": [
+            "order_status"
+          ],
+          "httpStatus": 200,
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3334,
+          "state": "completed"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "asynchronous progress, reconnect, replay and cancellation",
+      "repeat": 2,
+      "steps": [
+        {
+          "input": "Show my traveler profiles",
+          "actual": [
+            "manage_travelers"
+          ],
+          "source": "llama",
+          "modelCalls": 1,
+          "latencyMs": 3033,
+          "state": "completed"
+        },
+        {
+          "input": "Show my saved transit passes",
+          "source": "llama",
+          "modelCalls": 1,
+          "state": "cancelled",
+          "assertion": "Real model response discarded after HTTP cancellation; no actions or messages committed"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "return-date clarification, reload, flexible airports and multi-city",
+      "repeat": 2,
+      "steps": [
+        {
+          "input": "Find round-trip flights from BOS to JFK on 2026-10-29 at 9 am",
+          "planned": [
+            "search_options"
+          ],
+          "actual": [],
+          "modelCalls": 1,
+          "source": "llama",
+          "latencyMs": 8386,
+          "state": "completed"
+        },
+        {
+          "input": "2026-11-03",
+          "planned": [
+            "update_constraints"
+          ],
+          "actual": [
+            "search_options"
+          ],
+          "modelCalls": 2,
+          "source": "llama",
+          "latencyMs": 14524,
+          "state": "completed"
+        },
+        {
+          "input": "Also check 2026-10-30",
+          "planned": [
+            "update_constraints"
+          ],
+          "actual": [
+            "update_constraints"
+          ],
+          "modelCalls": 2,
+          "source": "llama",
+          "latencyMs": 8312,
+          "state": "completed"
+        },
+        {
+          "input": "Also arrive at LGA",
+          "planned": [
+            "update_constraints"
+          ],
+          "actual": [
+            "update_constraints"
+          ],
+          "modelCalls": 2,
+          "source": "llama",
+          "latencyMs": 5654,
+          "state": "completed"
+        },
+        {
+          "input": "Search multi-city: BOS to JFK on 2026-10-29 at 9 am; JFK to BOS on 2026-11-03 at 9 am",
+          "planned": [
+            "search_options"
+          ],
+          "actual": [
+            "search_options"
+          ],
+          "modelCalls": 1,
+          "source": "llama",
+          "latencyMs": 10733,
+          "state": "completed"
+        },
+        {
+          "input": "What if I return on 2026-11-03?",
+          "planned": [
+            "branch_scenario"
+          ],
+          "actual": [
+            "branch_scenario"
+          ],
+          "modelCalls": 1,
+          "source": "llama",
+          "latencyMs": 5108,
+          "state": "completed"
+        }
+      ],
+      "pass": true
+    }
+  ],
+  "supplierSandbox": "not run",
+  "authorizedLiveProvider": "not run",
+  "codeHashes": {
+    "scripts/criticalAsyncJourney.mjs": "7048a5033543e497cb6b1c3c63ec76a376ec2b166ee4f4c070ef56c074f11924",
+    "scripts/criticalRecoveryJourney.mjs": "cf76382f34754f41ad464b56d68265a778bbd98527a458f00386bf196216b9dd",
+    "scripts/criticalScopeJourney.mjs": "e06494cb93af9643993a22e46113e2f3166a2171abc393877dea45994280a5df",
+    "scripts/criticalTravelerJourneys.mjs": "a9e46bc54c9fc1cedb1962d1d4b0f9849a4a8d95ba175b054a7ab0ca4df67157",
+    "scripts/evaluate-local-journeys.mjs": "27ad485cbbefba9392b9fc3dda66ff21b892806d57c8a1c8195039f213b441d2",
+    "scripts/evaluate-local-llama.mjs": "156e8be0185d1c8ec729747272338c90b2c87e481fd91b53d28477eca456e9d2",
+    "scripts/evaluationSources.mjs": "3c4be2ff502459860b794c3463e7a18a5f88bad8d0dcaf71411288dd6d261a05",
+    "server/adapters/gtfsRealtime.mjs": "cb6683fe663ac0ad855f0ea56b8ed1cbbb878ae2ee238ba8f8599fb0edb015d3",
+    "server/adapters/llm.mjs": "159b027388899767d5b63c75237d3f9590a10283d417f228118017c6297f39a0",
+    "server/adapters/payments.mjs": "0221a118758fc172ce658e3fc1fb738b82f4aa4cada7960430731da17fdf2737",
+    "server/adapters/providers.mjs": "8e5afd125da74eb49e969f8b5912a85fc114d0c6ac9e83d4dccb7c1a299767f9",
+    "server/adapters/tracing.mjs": "cc614557035661db4d91d036a07793ca67ebde9c2234cf5ba68ef75244efc648",
+    "server/api/operations.mjs": "daaf8d39434ae3aabcf8869d1a19c20393e15a7048f31a20481fbbff049e5c64",
+    "server/api/schemas.mjs": "0a096c81b101ed8039ebd9a186453b55137a1e891e092e772157d3f105fa22e2",
+    "server/backups.mjs": "633ff29010222bfb401ae6de5d03785d86ed7edc0fae4a1a02d4fb1343b60900",
+    "server/cache.mjs": "c161c4f11c90188a4995081ff59c0a5ebf3613c1a8d41c2927c8f10507f5f5e8",
+    "server/catalog.mjs": "ef06f717abe53d9999c40370fa1633e7ea332e3710b0e73b72684ce14ca8e8e1",
+    "server/commerce-routes.mjs": "3a4c79e294ae4835d95808878914e8738c34b8f3d85b9386051a74b8438c1994",
+    "server/core-routes.mjs": "b0b46abc3f98ced8006e7b38ed5d45c7c6e7e3becc14b567a0d57d0cfe5d49c0",
+    "server/domain/agent.mjs": "2aba5ce3d31a9319a709b6284fec59ac31ede8670e0a1daadf42b7b543af1b2b",
+    "server/domain/agentGraph.mjs": "f7003155933092cdd6b38e67e4910545756379f7a66573d866f53ed5ec8f78b6",
+    "server/domain/agentTools.mjs": "190c2ac536763ed1337ed235e3d48702acf1b77f80218002254a0451137991c8",
+    "server/domain/clarificationAnswer.mjs": "154cf41977ddd601278e3365c8b96af0cb86ab0f16461439bfa06413ce406c93",
+    "server/domain/commerce.mjs": "4f53ccc684961fbe7243a2caeef31dff72e6bd31532a5c8b0fc7fddb4ac10c93",
+    "server/domain/commutes.mjs": "d99da548adec311ad1cd6decedbc042cefef6b9c2f71f464338c11da34a1fb77",
+    "server/domain/conversationExecution.mjs": "0955500356ca382cb21f77712f3422f20e970715b3510d861d098d8efe09471f",
+    "server/domain/conversationPlanner.mjs": "8e273a17d080433a1cec58f56873c3a9d87a9f1e4bf0dbea0bb5b3f6ee5f3b09",
+    "server/domain/conversationPrivacy.mjs": "0f0a6d1fce7b74784ac2d79c9ad741d2763a4f190eaf914d6e976948eff74274",
+    "server/domain/disruptions.mjs": "b3e1e9493519eebfee43030b5a8a446c0a49dc82a11d629fba1cd8d08f932066",
+    "server/domain/flightScopeLanguage.mjs": "17eb5a4776805811eed948c4597b60a4cdffe661554960e2883ad69c2040dc1a",
+    "server/domain/intentVerifier.mjs": "f7e1df92cff70e069794fe6aa4ec4c7847c68a9c1fb20152b7e711b9982f896f",
+    "server/domain/journeys.mjs": "e95a78030c8bfcd039ccd10d99469ad0e045b2f8b46ebc0010c28adf627bc0d6",
+    "server/domain/notificationPolicy.mjs": "2ea20e845dde2906d0c3274c350f106d24d6359cc6fb2102c27e3c0adc177f41",
+    "server/domain/recoveryEconomics.mjs": "6b1733b474fe9c64bcfccd413b45e613d39267788b832025266c832714b55699",
+    "server/domain/resolveFlightCommand.mjs": "c5ffd8d6d98541ebab86633568aa239dbd1cefd8fe51c73a908e3064b0a35fc8",
+    "server/domain/resolveSurfaceCommand.mjs": "105d5b1ebc647446896e1850168feff85b2fed3b50ab1d20f3d5acc53dc5e84c",
+    "server/domain/travelEvidence.mjs": "36b4280d4428fb5815fdc656228229aac877f08ab963ef29211d50300f09b9da",
+    "server/domain/travelerActions.mjs": "764df445ddd62255b1d856f586099af35780eec76fc10da79033dbf384231e0b",
+    "server/domain/tripActions.mjs": "3c81a13472fd6c97f80509e59635bde35b623ee4eb182dceb282d994a9a34edf",
+    "server/domain/tripWorkspace.mjs": "876f893bdd0610800f14a4e077eb127c0965a429c5da6475f24a00435e4f14b6",
+    "server/domain/workspaceFlights.mjs": "895a61a1597e28a40a7be7679bf8d6b9d2aaf9f7c4663e96dcccd8b4619a291f",
+    "server/domain/workspaceInterpreter.mjs": "161964f3c6ae2a8c43e37052fd97bc310b15c09f87c9bdc27856a1e49bd297bb",
+    "server/email.mjs": "427cc57f2a38e907cd8955a9625cd276c9427c4c88c64b9233a9762d3f402c9d",
+    "server/guardian.mjs": "ceac82287885a90fe853f0ea186590b0227e77ff36715efe754579eeedf835d6",
+    "server/itineraryPdf.mjs": "00a0c0ba633e3e6301103bd86a26e9873d1061b20b9d9998261bf2c75cd86b31",
+    "server/jobWorkers.mjs": "9d475146331af8c196b0a4bbf57a577c3163ce68258f76478b39afb545558369",
+    "server/jobs.mjs": "c8fea20539b4bc13fa9b082ab597de8a6833f91d5356216898ccc3decf022ed6",
+    "server/journey-routes.mjs": "ee5c83dd9e25b76b5de6c05877b2ac965e387a88d80fcf924639f469b563d8e1",
+    "server/migrations.mjs": "ef11cbc41784bf0f18022ea71524dbdf347d3b2e55f1eb93bbba2952e0314f1d",
+    "server/netGuard.mjs": "cfd7254a19f83a8b0af587f581ed01cbc4fcc8b02cb0354667b2c06d68423201",
+    "server/openapi.mjs": "86f9168af9d58c207dc95fb65c4f21ed226aaf7b7f34b6db755f02838dd5d2b5",
+    "server/push.mjs": "1e4e2fbe1e777ce7fbcc493b1b9b1e3dec7e8e0ae423edd0a2b7d70050a003fc",
+    "server/records.mjs": "24c6ac39042ab185bedd2ca11335248c94ebdfe2005280fe0dc657da13e44c70",
+    "server/recovery.mjs": "47321f7fba432923cab2606924755342d633fffe3f80c6a414a775b7d3b3ffcc",
+    "server/router.mjs": "8217cef93eb738dda5bd5a522b7e0f14ddc51808ad026e396f0b2c2df1ad542a",
+    "server/securityPolicy.mjs": "fc12553a55eebac8cee29f73b7ccbfdbade3e8489d3277dbb66737b3dca12765",
+    "server/server.mjs": "46f3d85044d52340064ae519c60d4f4d4601cefd2bd48f11c2f2a1348eb7371f",
+    "server/shopping/aeroapi.mjs": "a1599c299154739ffd37c097a190c86d89c705dc7cc93c549467e36d04edd952",
+    "server/shopping/airports.mjs": "1778e780699775867791421c5fa09cbca6db0afab73c96ae4a777becc7d1df49",
+    "server/shopping/ancillaries.mjs": "e2ef068275cc960aac78de81fc5ac5645d82d97981e036af7e371bea78ea252a",
+    "server/shopping/booking.mjs": "70699e8f39e42fab43d6518c668adb268f9bdc66c2da154c0b4ef09c397a364e",
+    "server/shopping/bookingRoutes.mjs": "97071375e2c91b901f52a65c2847a09848099cb3a9cec372776ec7e94fcd0fa5",
+    "server/shopping/bostonFares.mjs": "fe6eb61d1124e96d2330609a115532024dcaf9c43ad14a3329874f1cd46ef273",
+    "server/shopping/comparisonDocuments.mjs": "2891e88791197c07c39b03d9da1c2375e98f117413ad8dfa18dba268bcccefcb",
+    "server/shopping/composer.mjs": "9f81eca769af0bf0c6fb8e2d09b4786d5b19436afcd2c04e6ab2c3045b3dd8d9",
+    "server/shopping/connections.mjs": "63eb1451fcf92d23e2671a0fa3611e2c955d69b813544af880035475184648fc",
+    "server/shopping/contracts.mjs": "6f63ffc9e68753379d758bc8afb90d72e0a09415e54daffdaf2cd2586b8e93f6",
+    "server/shopping/duffel.mjs": "5f6dfb84cecc9b9f51aff61f62a11ee3c7d57a52513722ae186077c64fb90ed0",
+    "server/shopping/duffelBooking.mjs": "29838a09a30a47ef0074007ff658af0589bdf2df027279dbc0bf48b9f4eadd10",
+    "server/shopping/duffelServicing.mjs": "67016d886460aa0559ecab33e44f3ca42d797a93a9fe61ad0ed617f89e5c9834",
+    "server/shopping/groundConnections.mjs": "73943f68a6779bbceaf382a38ba59c0b2568e376ce91da1cbcd4e036f1fedbb3",
+    "server/shopping/mbta-tariff.json": "6827673c232da24b9bfe4494b3174bce1fd61a49e040d604d06e56202d9f46be",
+    "server/shopping/operations.mjs": "7e43842bf75c202bf20c20190f3759d24b8a4dbef64c34a9fb590b9d9f6aaf02",
+    "server/shopping/paymentHistory.mjs": "26a655f56b1758dc71bcded360bf92adaae78f31c09ed519876ca7cd0731c86d",
+    "server/shopping/providerCheckout.mjs": "f5ccf17a915be5a6f72801ddcd0431d4d050ba1c94651886ff35e2a0b9b8e01a",
+    "server/shopping/providerContracts.mjs": "fcd28e40e35b5727978f4942a294b775ff3469ce887420edcdadfa5e210200c7",
+    "server/shopping/recoveryRoutes.mjs": "34180fe6e1ea767d76ef0eb12e277d02cfb79afb7708adcba932b74741a1e138",
+    "server/shopping/routes.mjs": "7c85abbd918d8a7c10a11c077c3f62e08d6c8aba62b8c0bd9a3e7e41bed485ef",
+    "server/shopping/service.mjs": "ad04ac98c688fed6484c55b9a1a4b265d0665f419b3133b967044c9f30dd86e8",
+    "server/shopping/supplierMonitoring.mjs": "9d9606e26cd6356961aad1b3f01768118ebe5ca8246ac0d80a8b69b5ad7bbf6a",
+    "server/shopping/supplierRecovery.mjs": "1867f51e83e0c3b520b8ead1996093ca2fb24c79abb774afadaf5d7fa1d10fec",
+    "server/shopping/transactionRetention.mjs": "19c3e97a32cf37a0ed484dde41f1193d59bac4ec0eb784c58b5f40d70a513d1b",
+    "server/shopping/watches.mjs": "6d8df5c503858f931f5f3abb126b5c22aed769c0e5ee0837dbbb475473ed50e2",
+    "server/shopping/webhooks.mjs": "83bb3da34cc25bc91505101dc681be5aebce49fe1a12aeeaa5d8c96f7bd1f5f0",
+    "server/shopping/workspaceBinding.mjs": "68c8477631cf49c874d1b8392770c4a9dfe827e40c6bf8628ce63cda6003129e",
+    "server/store.mjs": "20e6bc9ac9c21fa191f9ed551711f308865773dd9b5264b548441cc392a14d72",
+    "server/totp.mjs": "9748706e7bec85d9fbb255bee3370d5c7c8f349ea4fa90a417a87ffb990e9521",
+    "server/travel/client.mjs": "629de5b5c000303a3d6af9e52d99ee13c972a31544d1bff939c0662ec667b34a",
+    "server/travel/providers.mjs": "e99712aefbaccce905c684513137bffff4a993d14705892ddce55ef330381a58",
+    "server/travel/routing.mjs": "bd388fc41d0a09f6c51d5946000824ba86804fe051b00ead8f6395e56d791e0b",
+    "server/travel/schemas.mjs": "8b25170512086eac2a4ec8026c8e763b8a8abe3aeba9475708e4a269a13c66a3",
+    "server/travel/server.mjs": "5a2a66e29edf9e53841dd043e4b6c5486c4200d1287d38553bfb044a7e3eaa61",
+    "server/workspace-routes.mjs": "c9e8fbc4ea64b8fa9b4c94b3460560e96b737e574ab1911ffd75501a97621f44",
+    "shared/travelerActions.mjs": "8f679ecbe9ad056afc8c7a36f635943f25b672ff30da1fee1e871fe4f97a89a8",
+    "tests/helpers/compileTsx.mjs": "2f70f6a85c3c8dfe0919fd047689a733920d88cc77ffb59593349734460bd84d",
+    "tests/helpers/evaluationDates.mjs": "dda44b6f3e9f425fdb05de8f794062cd1ebe36136b1f7379b23bfa24a0aab6c5",
+    "tests/helpers/supplierFixture.mjs": "32457269fec02f66becdb72dff01a5e053d0891dee169406e19d9e2b237f0fb0"
+  },
+  "finishedAt": "2026-09-29T21:38:07.229Z",
+  "pass": true,
+  "codeUnchanged": true
+}

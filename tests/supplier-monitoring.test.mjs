@@ -4,8 +4,8 @@ import {supplierFixture} from './helpers/supplierFixture.mjs';
 import {serviceIdentity} from '../server/shopping/connections.mjs';
 import {checkSupplierMonitor,setSupplierMonitor,sweepSupplierMonitors} from '../server/shopping/supplierMonitoring.mjs';
 test('supplier status monitoring is consented, durable, deduplicated and isolated',async t=>{
- let clock=Date.now(),status='scheduled',calls=0;
- const provider={license:{id:'fixture-license',statusAllowed:true,rawRetentionDays:1},status:async s=>{calls++;return {provider:'flightaware-aeroapi',serviceIdentity:serviceIdentity(s),flightId:'fixture-status',origin:s.origin.iata,destination:s.destination.iata,scheduledDeparture:s.departure,scheduledArrival:s.arrival,observedAt:new Date(clock).toISOString(),status,actualDeparture:null,actualArrival:null,gate:'A1',sourceUrl:'https://www.flightaware.com/live/flight/FIXTURE'};}};
+ let clock=Date.now(),status='scheduled',calls=0,gate='A1';
+ const provider={license:{id:'fixture-license',statusAllowed:true,rawRetentionDays:1},status:async s=>{calls++;return {provider:'flightaware-aeroapi',serviceIdentity:serviceIdentity(s),flightId:'fixture-status',origin:s.origin.iata,destination:s.destination.iata,scheduledDeparture:s.departure,scheduledArrival:s.arrival,observedAt:new Date(clock).toISOString(),status,actualDeparture:null,actualArrival:null,gate,sourceUrl:'https://www.flightaware.com/live/flight/FIXTURE'};}};
  const f=await supplierFixture({after:fn=>t.after(fn),flightStatusProvider:provider}),booked=await f.book();
  let order=f.store.get(f.user.id,booked.orderId,'supplier-order');
  order=f.store.put(f.user.id,'supplier-order',{...order,itinerary:{...order.itinerary,services:order.itinerary.services.map(s=>({...s,departure:new Date(clock+3600000).toISOString(),arrival:new Date(clock+7200000).toISOString()}))}},{id:order.id,expectedVersion:order.version});
@@ -22,10 +22,12 @@ test('supplier status monitoring is consented, durable, deduplicated and isolate
  let alerts=f.store.list(f.user.id,'alert');assert.equal(alerts.length,1);assert.match(alerts[0].title,/delayed/);assert.ok(f.store.db.prepare('SELECT expires_at FROM records WHERE id=?').get(alerts[0].id).expires_at<=clock+86400000);
  clock+=600001;await checkSupplierMonitor(f.store,{userId:f.user.id,monitorId},provider,()=>true,clock);
  assert.equal(f.store.list(f.user.id,'alert').length,1);assert.equal(calls,3);
+ clock+=600001;gate='B2';await checkSupplierMonitor(f.store,{userId:f.user.id,monitorId},provider,()=>true,clock);
+ const boarding=f.store.list(f.user.id,'alert').find(a=>a.kind==='boarding-change');assert.ok(boarding);assert.match(boarding.body,/B2/);assert.ok(boarding.sourceUrl);
  clock+=600001;status='cancelled';const original=provider.status;
  provider.status=async s=>{setSupplierMonitor(f.store,f.user.id,{...body,enabled:false},provider,clock);return original(s);};
  await checkSupplierMonitor(f.store,{userId:f.user.id,monitorId},provider,()=>true,clock);
- assert.equal(f.store.list(f.user.id,'alert').length,1);
+ assert.equal(f.store.list(f.user.id,'alert').length,2);
  assert.equal((await f.call('monitors')).value.monitors[0].state,'paused');
  assert.equal(f.state.submitted,1);assert.equal(f.store.get(f.user.id,order.id,'supplier-order').ticketState,'issued');
  f.store.deleteHistory(f.user.id);assert.equal(f.store.list(f.user.id,'supplier-monitor').length,0);assert.equal(f.store.db.prepare("SELECT count(*) AS n FROM jobs WHERE kind='supplier-monitor-check'").get().n,0);

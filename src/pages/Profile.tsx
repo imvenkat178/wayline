@@ -1,3 +1,4 @@
+import MessagingSettings from '../components/MessagingSettings';
 import { readyRegistration } from "../serviceWorker";
 import { useEffect, useState } from "react";
 import { useApp } from "../context";
@@ -409,7 +410,7 @@ export default function Profile({ initialTab = "preferences" }: { initialTab?: s
         >
           {tab === "contact" && (
             <Notice>
-              Contacts are saved privately. Automatic SMS and email are not connected; reminders
+              Contacts are saved privately. SMS journey alerts can be enabled separately. Contact SMS and email are not connected; reminders
               prompt you to contact someone yourself.
             </Notice>
           )}
@@ -455,6 +456,7 @@ export default function Profile({ initialTab = "preferences" }: { initialTab?: s
           )}
         </Section>
       )}
+      {tab === "notifications" && <MessagingSettings key={boot.user.id} registered={boot.user.registered}/> }
       {tab === "notifications" && (
         <Section title="A useful nudge, at the right time">
           <Toggle

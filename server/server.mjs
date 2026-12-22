@@ -1,4 +1,6 @@
 import {startJobWorkers} from './jobWorkers.mjs';
+import { TwilioMessagingAdapter } from './messaging/twilio.mjs';
+import { handleMessagingWebhook, processInbound, finishInbound, deliverSms, trackingView, shareLocation, assertSmsActive } from './messaging/service.mjs';
 import {sweepSupplierMonitors,checkSupplierMonitor} from './shopping/supplierMonitoring.mjs';
 import {contentSecurityPolicy} from './securityPolicy.mjs';
 import {AeroApiProvider} from './shopping/aeroapi.mjs';
@@ -26,6 +28,9 @@ import { ensureRecurringJob } from "./jobs.mjs";
 import { configureWebPush, deliverPush } from "./push.mjs";
 import { LogEmailProvider } from "./email.mjs";
 import { handleCommerceWebhook } from "./commerce-routes.mjs";
+import { createCache, createRateLimiter } from "./cache.mjs";
+import { openApiDocument, validateRequestBody } from "./openapi.mjs";
+import { configureProviderCache } from "./adapters/providers.mjs";
 const ROOT = resolve(fileURLToPath(new URL("../standalone/", import.meta.url)));
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -40,18 +45,6 @@ const MIME = {
   ".ico": "image/x-icon",
   ".gz": "application/gzip",
 };
-const buckets = new Map();
-export function rateLimit(key, limit, window = 60000) {
-  const now = Date.now();
-  let b = buckets.get(key);
-  if (!b || now > b.reset) {
-    b = { n: 0, reset: now + window };
-    buckets.set(key, b);
-  }
-  if (++b.n > limit)
-    throw new DomainError("Too many requests. Please try again shortly.", 429, "RATE_LIMIT");
-  if (buckets.size > 20000) for (const [k, v] of buckets) if (v.reset < now) buckets.delete(k);
-}
 function cookies(req) {
   return Object.fromEntries(
     (req.headers.cookie ?? "")
@@ -120,7 +113,12 @@ export function createApplication({
   // real, tiny interval instead of either waiting 30 real seconds or reaching for mock timers.
   drainIntervalMs = 5000,
   immediateJobs = true,
+  // In-memory unless REDIS_URL is set (ROADMAP G12.2); see server/cache.mjs.
+  cache = createCache(),
+  messagingAdapter = new TwilioMessagingAdapter(),
 } = {}) {
+  const rateLimit = createRateLimiter(cache, DomainError);
+  configureProviderCache(cache);
   if (production && !process.env.PUBLIC_ORIGIN)
     throw new Error("PUBLIC_ORIGIN is required in production.");
   // The periodic sweep is itself a durable job now (see server/jobs.mjs), not a bare function
@@ -141,8 +139,11 @@ export function createApplication({
   ensureRecurringJob(store, "price-watch-sweep", {}, 60000);
   ensureRecurringJob(store,"supplier-monitor-sweep",{},60000);
   const jobHandlers = {
+    'sms-inbound': (_store,payload)=>processInbound(_store,payload.messageId,messagingAdapter.config),
+    'sms-finish': (_store,payload)=>finishInbound(_store,payload.messageId,messagingAdapter.config),
+    'sms-deliver': (_store,payload)=>deliverSms(_store,payload.messageId,messagingAdapter),
     "supplier-monitor-sweep": jobStore=>sweepSupplierMonitors(jobStore),
-    "supplier-monitor-check": (jobStore,payload,job)=>checkSupplierMonitor(jobStore,payload,flightStatusProvider,()=>!!jobStore.db.prepare("SELECT id FROM jobs WHERE id=? AND lease_token=? AND status='leased'").get(job.id,job.lease_token)),
+    "supplier-monitor-check": (jobStore,payload,job)=>checkSupplierMonitor(jobStore,payload,flightStatusProvider,()=>jobStore.jobLeaseHeld(job)),
     "booking-operation": (jobStore,payload) => runBookingOperation(jobStore,payload.userId,payload.operationId,bookingAdapter,{refresh:payload.refresh===true}),
     "conversation-execution": (jobStore,payload) => runConversationExecution(jobStore,payload.userId,payload.executionId,travel),
     "price-watch-sweep": (jobStore) => sweepPriceWatches(jobStore,{capabilities:travel.flightShoppingCapabilities}),
@@ -155,10 +156,7 @@ export function createApplication({
       return refreshActiveJourneys(jobStore, travel, {
         journeyId: payload.journeyId,
         canCommit: () =>
-          Date.now() < deadline &&
-          jobStore.db
-            .prepare("SELECT id FROM jobs WHERE id=? AND lease_token=? AND status='leased'")
-            .get(job.id, job.lease_token),
+          Date.now() < deadline && jobStore.jobLeaseHeld(job),
       });
     },
     "database-backup": (jobStore) => {
@@ -174,34 +172,27 @@ export function createApplication({
   };
   // ROADMAP G2.4: liveness only says the process answers; readiness also proves the database
   // answers, its schema is migrated, and every background job lane is still draining.
-  const requiredColumns = {
-    users: ["id"],
-    sessions: ["user_agent", "last_seen_at"],
-    records: ["dedupe_hash"],
-    jobs: ["user_id", "lease_token"],
-    mfa: ["last_counter"],
-  };
   function checkReadiness(now = Date.now()) {
     const checks = {};
     try {
       store.db.prepare("SELECT 1").get();
       checks.database = { ok: true };
-      const version = store.db.prepare("SELECT MAX(version) AS version FROM schema_version").get()?.version ?? null;
-      const missing = Object.entries(requiredColumns).flatMap(([table, columns]) => {
-        const present = new Set(store.db.prepare(`PRAGMA table_info(${table})`).all().map((column) => column.name));
-        return columns.filter((column) => !present.has(column)).map((column) => `${table}.${column}`);
-      });
-      checks.migrations = { ok: version === 1 && missing.length === 0, version, missing };
+      const { ok, current, latest, pending } = store.migrationStatus();
+      checks.migrations = { ok, current, latest, pending };
     } catch {
       checks.database = { ok: false };
       checks.migrations = { ok: false };
     }
+    // A configured Redis that cannot be reached fails readiness: requests still work from memory,
+    // but rate limits would no longer be shared with other instances.
+    checks.cache = cache.status();
     checks.jobWorkers = workers.status(now);
     return { ready: Object.values(checks).every((check) => check.ok), checks };
   }
   travel.flightStatusProvider=flightStatusProvider;
   travel.bookingAdapter=bookingAdapter;
   travel.checkoutProvider=checkoutProvider;
+  travel.assertSmsActive=execution=>assertSmsActive(store,execution);
   const server = http.createServer(async (req, res) => {
     const requestId = randomUUID();
     res.setHeader("x-request-id", requestId);
@@ -215,9 +206,22 @@ export function createApplication({
     );
     if (production) res.setHeader("strict-transport-security", "max-age=31536000");
     try {
-      rateLimit(`ip:${req.socket.remoteAddress}`, 360);
+      await rateLimit(`ip:${req.socket.remoteAddress}`, 360);
       const origin = process.env.PUBLIC_ORIGIN ?? `http://${req.headers.host}`;
       const url = new URL(req.url, origin);
+      if(['/api/messaging/webhooks/twilio/inbound','/api/messaging/webhooks/twilio/status'].includes(url.pathname)&&req.method==='POST') {
+        await rateLimit('sms-webhook:'+req.socket.remoteAddress,240);
+        return await handleMessagingWebhook({req,res,url,store,adapter:messagingAdapter,rateLimit});
+      }
+      if(url.pathname.startsWith('/api/messaging/tracking/')&&req.method==='GET') {
+        await rateLimit('sms-tracking:'+req.socket.remoteAddress,60);
+        return send(res,200,trackingView(store,url.pathname.slice('/api/messaging/tracking/'.length)),{'cache-control':'no-store'});
+      }
+      if(url.pathname.startsWith('/api/messaging/location/')&&req.method==='POST') {
+        await rateLimit('sms-location:'+req.socket.remoteAddress,30);
+        // Token-authorized and cookie-free like tracking; the one-time token is the capability.
+        return send(res,200,shareLocation(store,url.pathname.slice('/api/messaging/location/'.length),await body(req,2000)),{'cache-control':'no-store'});
+      }
       if (url.pathname === "/api/health/live")
         return send(res, 200, { status: "live", uptimeSeconds: Math.floor(process.uptime()), requestId });
       if (url.pathname === "/api/health/ready") {
@@ -228,6 +232,8 @@ export function createApplication({
           requestId,
         });
       }
+      if (url.pathname === "/api/openapi.json" && req.method === "GET")
+        return send(res, 200, openApiDocument(), { "cache-control": "public, max-age=300" });
       if (url.pathname === "/api/health")
         return send(res, 200, {
           ok: true,
@@ -238,7 +244,7 @@ export function createApplication({
           requestId,
         });
       if (url.pathname.startsWith("/api/shared/") && req.method === "GET") {
-        rateLimit(`share:${req.socket.remoteAddress}`, 60);
+        await rateLimit(`share:${req.socket.remoteAddress}`, 60);
         return send(res, 200, store.shared(url.pathname.slice("/api/shared/".length)));
       }
       // Unauthenticated by design, exactly like /api/shared/ above -- a sandbox payment
@@ -246,11 +252,11 @@ export function createApplication({
       // body (see commerce-routes.mjs's handleCommerceWebhook and adapters/payments.mjs's
       // verifyWebhookSignature). Never routed through handleApi's session-gated dispatch.
       if(url.pathname==='/api/shopping/webhooks/duffel' && req.method==='POST') {
-        rateLimit('duffel-webhook:'+req.socket.remoteAddress,120);
+        await rateLimit('duffel-webhook:'+req.socket.remoteAddress,120);
         return await handleDuffelWebhook({req,res,store,send,bookingAdapter});
       }
       if (url.pathname === "/api/commerce/webhook" && req.method === "POST") {
-        rateLimit(`webhook:${req.socket.remoteAddress}`, 120);
+        await rateLimit(`webhook:${req.socket.remoteAddress}`, 120);
         return await handleCommerceWebhook({ req, res, store, send });
       }
       if (url.pathname.startsWith("/api/")) {
@@ -258,7 +264,7 @@ export function createApplication({
         let session = store.findSession(token);
         if (url.pathname === "/api/bootstrap" && req.method === "GET") {
           if (!session) {
-            rateLimit(`guest:${req.socket.remoteAddress}`, 20, 3600000);
+            await rateLimit(`guest:${req.socket.remoteAddress}`, 20, 3600000);
             const u = store.createGuest();
             session = store.session(u.id, { userAgent: req.headers["user-agent"] });
             token = session.token;
@@ -301,6 +307,7 @@ export function createApplication({
         const b = ["POST", "PUT", "PATCH", "DELETE"].includes(req.method)
           ? await body(req, /^\/api\/records\/ticket(?:\/[^/]+)?$/.test(url.pathname) ? 8_000_000 : 1_000_000)
           : {};
+        validateRequestBody(req.method, url.pathname, b);
         return await handleApi({
           req,
           res,
@@ -316,6 +323,7 @@ export function createApplication({
           emailProvider,
           bookingAdapter,
           travel,
+          messagingAdapter,
         });
       }
       if (!["GET", "HEAD"].includes(req.method)) throw new DomainError("Method not allowed.", 405);
@@ -364,6 +372,7 @@ export function createApplication({
           {
             error: status === 500 ? "Something went wrong. Try again." : e.message,
             code: e.code ?? "INTERNAL_ERROR",
+            ...(status !== 500 && Array.isArray(e.details) ? { details: e.details } : {}),
             requestId,
           },
           {
@@ -380,7 +389,7 @@ export function createApplication({
   server.keepAliveTimeout = 5000;
   const workers=startJobWorkers(store,jobHandlers,{pollMs:drainIntervalMs,immediate:immediateJobs,onError:(error,lane)=>{if(!quiet)console.error(JSON.stringify({level:"error",message:"Job worker failed",lane,error:error.name}));}});
   let stopped;
-  function stopBackgroundJobs(){return stopped??=(async()=>{await workers.stop();await travel.close();})();}
+  function stopBackgroundJobs(){return stopped??=(async()=>{await workers.stop();await travel.close();await cache.close();})();}
   server.on("close",()=>{void stopBackgroundJobs();});
   return { server, store, stopBackgroundJobs };
 }

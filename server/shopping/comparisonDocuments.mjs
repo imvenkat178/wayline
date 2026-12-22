@@ -21,7 +21,7 @@ export async function comparisonDocumentRoutes({url,req,res,b,store,session,send
  if(req.method!=='GET')throw new DomainError('Method not allowed.',405);
  const j=comparisonJourney(record);
  if(action==='itinerary'){send(res,200,j);return true;}
- rateLimit('export:'+session.userId,20);
+ await rateLimit('export:'+session.userId,20);
  const pdf=action==='itinerary.pdf',bytes=pdf?await itineraryPdf(j):Buffer.from(comparisonCalendar(j));
  res.writeHead(200,{'content-type':pdf?'application/pdf':'text/calendar; charset=utf-8','content-disposition':'attachment; filename="wayline-comparison.'+(pdf?'pdf':'ics')+'"','cache-control':'no-store','content-length':bytes.length});res.end(bytes);return true;
 }

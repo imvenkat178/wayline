@@ -121,7 +121,7 @@ export default function Inbox() {
       )}
       <Notice>
         Monitoring runs while the Wayline server is running. Enable Web Push in Profile for
-        background updates on supported browsers. SMS and email delivery are not connected.
+        background updates on supported browsers. SMS can be configured separately in Profile notification settings. Email delivery is not connected.
       </Notice>
     </>
   );

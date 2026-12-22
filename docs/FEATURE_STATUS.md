@@ -1,5 +1,13 @@
 # Feature implementation status
 
+## Text Wayline journey assistance — 29 September 2026
+
+Implemented G13.6 extensions: named shared conversations, stable delivered result labels and pagination, explicit confirmations, recorded next boarding and connection margins, reported-location recovery with extra-cash caps, transit web recovery controls and per-trip SMS alert/quiet-hour preferences. [Text Wayline](TEXT_WAYLINE.md) maps all 14 follow-up functions and staged provider/channel limits. Final full checks: 786 passed, zero failed, one optional Redis skipped (787 total); focused messaging 34/34 passed, including callback ordering. Lint/build/OpenAPI and desktop/mobile fixture flows passed. Carrier delivery and current Llama acceptance remain unverified; supplier gates remain off.
+
+## Twilio SMS pilot — 29 September 2026
+
+Fixture-tested SMS gateway, phone possession/consent, shared agent conversations, protected web handoffs, limited tracking and actionable alerts are implemented. SMS defaults off and live carrier delivery needs an approved sender. All 43 texting proposal capabilities are mapped to implemented, partial, deferred or provider-blocked scope in [SMS pilot and roadmap](SMS_PILOT.md). Final deterministic validation: 777 passed, zero failed, one optional Redis skipped; typecheck/lint/build and representative desktop/mobile fixture flows passed. Earlier Llama measurements below are historical and stale after the shared parser/authority changes.
+
 ## Conversational local-Llama release — 13 September 2026
 
 Persistent chat now uses a shared 39-action registry and validated local-Llama planning, protected traveler and transaction forms, stable references, clarification continuity, replayable progress, cancellation and grounded evidence. US flight scope supports returns, flexible dates, alternate airports and multi-city requests; quotes, supplier operations, monitoring/recovery and exports have separate durable records and provider gates.

@@ -17,9 +17,11 @@ For the conversation and protected-booking sequences in more depth, see [WORKFLO
 
 **Versions and idempotency.** Records carry a `version`. Updates that send a stale version return `409 VERSION_CONFLICT`. `POST /api/journeys` and `POST /api/commerce/orders` require an `Idempotency-Key` header; repeating a key with the same request returns the first result, and reusing it for a different request returns `409`.
 
-**Rate limits.** Every client address is limited to 360 requests per minute. Endpoints below list any tighter limit. A limited request returns `429 RATE_LIMIT` with `Retry-After: 60`. Limits are per server process and key on the connection address (see ROADMAP G3.5 for proxies).
+**Rate limits.** Every client address is limited to 360 requests per minute. Endpoints below list any tighter limit. A limited request returns `429 RATE_LIMIT` with `Retry-After: 60`. Counters are per server process, or shared by every process when `REDIS_URL` is set, and address limits key on the connection address (see ROADMAP G3.5 for proxies).
 
 **Errors.** Failures return `{ "error": "message", "code": "CODE", "requestId": "uuid" }`, and every response carries an `x-request-id` header. Validation failures without a specific code use `400 INVALID_INPUT`. Unexpected failures return `500 INTERNAL_ERROR` with a generic message; details go only to the server log with the same request ID.
+
+**Contract.** [openapi.json](openapi.json) (also served at `GET /api/openapi.json`) describes every endpoint on this page, generated from `server/api/operations.mjs` and `server/api/schemas.mjs` with `npm run docs:openapi`. Request bodies that have a schema there are checked before the handler runs; a mismatch returns `400 INVALID_INPUT` with a `details` list of `{path, message}`. `tests/openapi.test.mjs` fails when an endpoint is missing from the contract or from this page.
 
 **Downloads.** PDF, calendar (`.ics`) and JSON exports are sent with `Content-Disposition: attachment` and `Cache-Control: no-store`.
 
@@ -29,7 +31,8 @@ For the conversation and protected-booking sequences in more depth, see [WORKFLO
 | --- | --- | --- | --- |
 | GET | `/api/health` | Service status: version, uptime, assistant mode and provider status | No session |
 | GET | `/api/health/live` | Liveness: the process is running and answering requests | No session; never checks dependencies |
-| GET | `/api/health/ready` | Readiness: SQLite answers, the schema is migrated, and every background job lane is draining | No session; `200` with `checks` when ready, `503` with the failing checks otherwise; the container health check uses it |
+| GET | `/api/health/ready` | Readiness: SQLite answers, every schema migration is applied, the shared cache is reachable when `REDIS_URL` is set, and every background job lane is draining | No session; `200` with `checks` when ready, `503` with the failing checks otherwise; the container health check uses it |
+| GET | `/api/openapi.json` | The OpenAPI 3.1 contract for every endpoint on this page | No session; also in [openapi.json](openapi.json) |
 | GET | `/api/bootstrap` | Session, CSRF token, signed-in user, cities, states, capabilities, journey transitions, operator links, pilot flag, configured map style URL, Web Push public key and MFA status | Creates a guest session when none exists; 20 guest sessions per address per hour |
 | GET | `/api/shared/:token` | Read a journey or comparison someone shared | No session; 60 per address per minute |
 | POST | `/api/shopping/webhooks/duffel` | Duffel webhook events that wake booking reconciliation | No session or CSRF. `X-Duffel-Signature: t=…,v1=…` is an HMAC-SHA256 of `t.` plus the raw body with `DUFFEL_WEBHOOK_SECRET`, within 300 seconds; body at most 1 MB; 120 per address per minute; `503` when the secret is unset |
@@ -248,3 +251,25 @@ A state machine for quotes and orders that uses synthetic payments only. It move
 | `UPSTREAM_ERROR`, `OTP_SCHEMA_ERROR`, `INVALID_FLIGHT_RESULT` | 502 | A provider returned an error or unreadable data |
 | `FEED_DISABLED`, `MCP_UNAVAILABLE`, `ROUTING_TIMEOUT`, `ROUTING_UNAVAILABLE`, `DISRUPTIONS_UNAVAILABLE` | 503 | A data source or the travel service is off or unreachable |
 | `SUPPLIER_REQUIRED`, `FLIGHT_STATUS_UNAVAILABLE`, `AIRPORT_LOOKUP_UNAVAILABLE`, `CHECKOUT_UNAVAILABLE`, `GROUND_PROVIDER_UNAVAILABLE` | 503 | Supplier access is not configured or approved |
+
+
+## Text messaging pilot
+
+Registered accounts link their own phone. Session mutations require CSRF, a current `version` and `Idempotency-Key`; stale versions return 409. A link challenge is returned once, expires after ten minutes and is consumed by texting `LINK <token>` to Wayline. Retry the same key to recover challenge metadata; its token is not returned again. The body cannot grant channel authority. Unknown or foreign conversation IDs are rejected.
+
+| Method | Path | Access | Body / result |
+| --- | --- | --- | --- |
+| POST | `/api/messaging/link-challenges` | Registered session + CSRF | `{version}` (0 when unlinked); 201 `{id,token,number,expiresAt}` |
+| GET | `/api/messaging/binding` | Session | `{enabled,number,binding,deliveries}`; masked phone and recent delivery states |
+| PATCH | `/api/messaging/binding` | Registered session + CSRF | `{version,conversationId?,alerts?,details?,journeyIds?,majorOnly?}`; refreshed binding view |
+| DELETE | `/api/messaging/binding` | Registered session + CSRF | `{version}`; revokes capabilities and queued sends, returns unlinked view |
+| POST | `/api/messaging/webhooks/twilio/inbound` | Twilio signature | Form parameters including AccountSid, MessageSid, From, To, Body, optional OptOutType; empty TwiML 200 after durable acceptance |
+| POST | `/api/messaging/webhooks/twilio/status` | Twilio signature | Signed form callback and `message` query correlation; empty TwiML 200 |
+| GET | `/api/messaging/tracking/:token` | Expiring capability | Limited journey/vehicle evidence; no account, tickets or traveler device location; 404 after expiry/revocation |
+| POST | `/api/messaging/location/:token` | One-time capability from a `MISSED` reply | `{lat,lon,accuracy}` from the browser location permission; 200 `{received,accuracyMeters,expiresAt}`. Stores the point on the ten-minute recovery request until the traveler texts `HERE`; no search starts. 400 when accuracy is worse than 1000 m or outside Boston/MBTA; 404 once used, expired, superseded or revoked. No cookies. 30 per IP per minute |
+
+Signature validation uses the configured public origin and complete request URL, including callback query parameters and every received form field. Cookies and CSRF are not used on the two provider callbacks. Invalid signatures/account/destination fail before acceptance; webhook forms are capped at 64 KB. Ordinary inbound texts are limited to 40 per hour per phone digest; STOP/START/HELP bypass that phone bucket. Existing global and webhook limits still apply.
+
+Messages execute asynchronously against the selected shared conversation. SMS can edit unbooked drafts and prepare reviews; it cannot confirm saved journey changes, purchases, refunds or account changes. Labeled and numbered choices require an unexpired reference to options actually sent to that phone and matching draft version. Labels retain their original set identity; MORE paginates that set and bare yes clarifies. `journeyIds` selects owned saved journeys; `[]` monitors none (new proof default), `null` explicitly monitors all. `majorOnly` suppresses leave/accessibility reminders. SMS respects account quiet hours even for critical travel alerts, while push retains its existing policy. Tracking links expire after fifteen minutes and revoke on STOP/unlink/account deletion. Phone proof expires after thirty days; binding settings remain visible for re-verification. Protected values and media are discarded before conversation persistence. Messaging payloads retain at most seven days. Outbound replies have a fifteen-minute send deadline; their delivery records remain seven days so later signed callbacks can resolve uncertainty.
+
+Delivery states include pending, sending, queued, sent, delivered, failed, undelivered, cancelled and unknown. A timeout or interrupted send becomes unknown and is not blindly repeated. A late signed callback can resolve unknown. Provider acceptance or sent status does not prove the traveler read the message. Raw messages, phone numbers, credentials and capability tokens are not logged.

@@ -8,6 +8,11 @@
    persistence; index.html applies the right attribute before first paint so
    there is no flash of the wrong theme).
    ========================================================================== */
+.messaging-scope label {
+  display: block;
+  margin-block: 0.75rem;
+}
+
 :root {
   font-family:
     Inter,

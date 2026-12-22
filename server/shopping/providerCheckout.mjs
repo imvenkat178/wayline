@@ -44,7 +44,7 @@ export function providerCheckoutDestination(store,userId,id,provider) {
 }
 export async function providerCheckoutRoutes(ctx) {
  const {url,req,b,store,session,travel,send,res,rateLimit}=ctx;
- if(url.pathname==='/api/shopping/checkouts'&&req.method==='POST'){rateLimit('checkout:'+session.userId,10);send(res,201,await prepareProviderCheckout(store,session.userId,b,travel.checkoutProvider));return true;}
+ if(url.pathname==='/api/shopping/checkouts'&&req.method==='POST'){await rateLimit('checkout:'+session.userId,10);send(res,201,await prepareProviderCheckout(store,session.userId,b,travel.checkoutProvider));return true;}
  const match=url.pathname.match(/^\/api\/shopping\/checkouts\/([a-zA-Z0-9-]+)\/open$/);
  if(match&&req.method==='GET'){const destination=providerCheckoutDestination(store,session.userId,match[1],travel.checkoutProvider);res.writeHead(303,{Location:destination,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});res.end();return true;}
  return false;

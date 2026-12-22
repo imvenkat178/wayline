@@ -1,3 +1,4 @@
+import {evaluationCodeHashes} from './evaluationSources.mjs';
 import {scopeClarificationJourney} from './criticalScopeJourney.mjs';
 import {progressCancellationJourney} from './criticalAsyncJourney.mjs';
 import {fixtureFlightStatus,recoveryAndCancellationJourney} from './criticalRecoveryJourney.mjs';
@@ -20,7 +21,7 @@ const output=process.env.JOURNEY_OUTPUT??'docs/evaluations/local-llama-final-jou
 const report={schemaVersion:1,validationClass:'real Llama with fixture inventory',model,digest:installed.digest,numCtx:8192,temperature:0,startedAt:new Date().toISOString(),journeys:[],supplierSandbox:'not run',authorizedLiveProvider:'not run'};
 const persist=()=>writeFileSync(output,JSON.stringify(report,null,2)+'\n');
 const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
-report.codeHashes=Object.fromEntries(['server/jobWorkers.mjs','server/jobs.mjs','server/server.mjs','server/domain/intentVerifier.mjs','server/domain/conversationPrivacy.mjs','server/domain/conversationPlanner.mjs','server/domain/resolveSurfaceCommand.mjs','server/domain/conversationExecution.mjs','server/domain/flightScopeLanguage.mjs','server/domain/resolveFlightCommand.mjs','server/domain/clarificationAnswer.mjs','server/domain/workspaceInterpreter.mjs','server/adapters/llm.mjs','server/shopping/booking.mjs','server/shopping/duffelBooking.mjs','server/shopping/supplierMonitoring.mjs','server/shopping/transactionRetention.mjs','server/domain/travelerActions.mjs','server/shopping/providerContracts.mjs','server/shopping/aeroapi.mjs'].map(p=>[p,hash(p)]));
+report.codeHashes=evaluationCodeHashes();
 async function chat(f,id,input,op,journey) {
  const before=(await f.call('/api/conversations/'+id)).value,started=Date.now();
  const response=await f.call('/api/conversations/'+id+'/turns',{input,clientTurnId:randomUUID(),expectedVersion:before.draft.version,visibleSetId:before.draft.activeSetId??undefined});

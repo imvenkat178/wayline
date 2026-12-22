@@ -1,4 +1,5 @@
 import { validateAirportReferences } from '../shopping/airports.mjs';
+import { assertChannelAuthority } from './channelAuthority.mjs';
 import { actionById } from '../../shared/travelerActions.mjs';
 import { travelerActionResult } from './travelerActions.mjs';
 import { protectChatInput } from './conversationPlanner.mjs';
@@ -51,7 +52,7 @@ export function listConversations(store, userId) {
   return store.list(userId, "conversation").map(({ id, title, updatedAt, journeyId }) => ({ id, title, updatedAt, journeyId }));
 }
 function refreshMessage(store, userId, turn) {
-  return { id: turn.id, input: turn.input, status: turn.status, retryCommand: turn.command, ...(turn.response ?? { reply: turn.error ?? (turn.status === "running" ? "Checking your trip. Refresh to resume this turn." : "This turn was interrupted. Retry the message to continue."), mode: "Trip workspace", intent: "help", actions: [] }), flightReview: turn.response?.flightReview ? maybe(store, userId, turn.response.flightReview.id, "shopping-review") : null, pendingActions: turn.response?.pendingActions?.map(a => maybe(store, userId, a.id, "pending-action") ?? { ...a, status: "expired", expiresAt: 0 }) };
+  return { id: turn.id, channel:turn.channel, input: turn.input, status: turn.status, retryCommand: turn.command, ...(turn.response ?? { reply: turn.error ?? (turn.status === "running" ? "Checking your trip. Refresh to resume this turn." : "This turn was interrupted. Retry the message to continue."), mode: "Trip workspace", intent: "help", actions: [] }), flightReview: turn.response?.flightReview ? maybe(store, userId, turn.response.flightReview.id, "shopping-review") : null, pendingActions: turn.response?.pendingActions?.map(a => maybe(store, userId, a.id, "pending-action") ?? { ...a, status: "expired", expiresAt: 0 }) };
 }
 export function workspaceSnapshot(store, userId, id) {
   const conversation = store.get(userId, id, "conversation"), draft = related(store, userId, conversation.draftId, "trip-draft", id);
@@ -217,7 +218,7 @@ async function execute(store, userId, c, original, command, input, visibleSetId,
         if (!command.replacementMode) fail("Choose the replacement mode.");
         // Existing transit providers search complete itineraries. Retain every other
         // service as an exact constraint instead of splicing incompatible tickets/legs.
-        replacement = { mode: command.replacementMode, from: leg.from, to: leg.to };
+        replacement = { mode: command.replacementMode, previousMode: leg.mode, from: leg.from, to: leg.to };
         draft.locks = [...draft.locks, ...draft.selected.journey.legs.filter(l => l.id !== leg.id && l.mode !== "walk" && !draft.locks.some(lock => lock.key === legKey(l))).map(l => ({ key: legKey(l), legId: l.id, service: l.service, mode: l.mode, temporary: true }))];
       }
     }
@@ -275,11 +276,26 @@ async function execute(store, userId, c, original, command, input, visibleSetId,
       if (!c.journeyId) fail("Choose the affected saved journey before preparing recovery. Your draft is unchanged.");
       const journey = store.get(userId, c.journeyId, "journey");
       const recoveryJourney = { ...journey, searchConstraints: { ...journey.searchConstraints, deadline: command.arrivalDeadline ?? journey.searchConstraints?.deadline, preferences: { ...journey.searchConstraints?.preferences, ...(command.maxExtraCents !== undefined ? { budgetCents: command.maxExtraCents } : {}) } } };
+      let reportedPlace=null;
+      // A coordinate comes only from the traveler's own browser location share (see
+      // conversationExecution: model plans cannot supply one).
+      const point=command.reachedPlace?.match(/^coordinate:(-?\d{1,3}\.\d{1,6}),(-?\d{1,3}\.\d{1,6})$/);
+      if(point){
+        const lat=Number(point[1]),lon=Number(point[2]);
+        if(journey.dataMode==='illustrative')fail('A shared device location needs a live Boston journey. Enter your station instead.','PLACE_REQUIRED');
+        if(lat<41||lat>43.5||lon<-73.6||lon>-69)fail('Your shared location is outside the Boston / MBTA region. Enter your station instead.','PLACE_REQUIRED');
+        reportedPlace={id:command.reachedPlace,name:'Your shared location',lat,lon,timezone:'America/New_York',source:'Traveler-shared device location'};
+      }else if(command.reachedPlace){
+        const places=journey.dataMode==='illustrative'?cities:(await travel.call('places',{q:command.reachedPlace})).places;
+        const exact=places.filter(p=>[p.id,p.name].some(v=>v.toLowerCase()===command.reachedPlace.toLowerCase()));
+        reportedPlace=exact.length===1?exact[0]:places.length===1?places[0]:null;
+        if(!reportedPlace)fail('Your reached location is ambiguous. Enter an exact station, address or landmark.','PLACE_REQUIRED');
+      }
       const attempt = store.get(userId, c.id, "conversation").pending?.attemptId;
-      const recoveries = await prepareRecovery(store, userId, recoveryJourney, travel, { canCommit: () => { const pending = store.get(userId, c.id, "conversation").pending; return pending?.attemptId === attempt && pending.until > Date.now(); } });
+      const recoveries = await prepareRecovery(store, userId, recoveryJourney, travel, { reportedPlace, canCommit: () => { const pending = store.get(userId, c.id, "conversation").pending; return pending?.attemptId === attempt && pending.until > Date.now(); } });
       const eligible = recoveries.filter(r => (command.maxExtraCents === undefined || (r.economics.cashRequiredNowCents !== null && r.economics.cashRequiredNowCents <= command.maxExtraCents)) && (!command.arrivalDeadline || Date.parse(r.alternative.arrival) <= Date.parse(command.arrivalDeadline)));
       response.results = [{ type: "recovery", recovery: eligible }];
-      response.reply = eligible.length ? "Review these alternatives from the journey’s recorded reachable position. Cash required now is shown separately from previous spending. Your reported delay is not a confirmed operator update; check your actual location before applying a replacement." : "No replacement could be verified within these recovery requirements. Unknown costs cannot satisfy an extra-cash limit. Your current plan is unchanged.";
+      response.reply = eligible.length ? "Review these alternatives from "+(reportedPlace?"your reported reached location":"the journey’s recorded reachable position")+". Cash required now is shown separately from previous spending. Your reported position or delay is not a confirmed operator update; check your actual location before applying a replacement. No seats are held." : "No replacement could be verified within these recovery requirements. Unknown costs cannot satisfy an extra-cash limit. Your current plan is unchanged.";
     }
     if (command.op === "advice" && draft.constraints.mode === "flights") {
       if (/status|delay|gate|cancelled|canceled/i.test(input)) response.reply = "Flight status, gates and delays require a licensed status provider. This workspace currently holds shopping offers, not verified operational updates.";
@@ -299,7 +315,7 @@ async function execute(store, userId, c, original, command, input, visibleSetId,
   return { draft, response, newSearch, replacement, branch, command, shoppingRequest, shoppingResult, cancelSearch };
 }
 
-export async function runWorkspaceTurn(store, userId, conversationId, request, travel, provider = defaultChatProvider()) {
+export async function runWorkspaceTurn(store, userId, conversationId, request, travel, provider = defaultChatProvider(), authority = {channel:'web'}) {
   const { clientTurnId, expectedVersion, input = "Trip controls", visibleSetId } = request;
   protectChatInput(input);
   if (typeof clientTurnId !== "string" || !clientTurnId || clientTurnId.length > 100) fail("A client turn ID is required.");
@@ -325,7 +341,7 @@ export async function runWorkspaceTurn(store, userId, conversationId, request, t
       const interrupted = related(store, userId, c.pending.turnId, "conversation-turn", c.id);
       store.put(userId, "conversation-turn", { ...interrupted, status: "failed", error: "This search was interrupted. Retry to continue." }, { id: interrupted.id, expectedVersion: interrupted.version });
     }
-    store.put(userId, "conversation-turn", { conversationId, clientTurnId, requestHash, input, command: request.command, baseVersion: expectedVersion, status: "running", attemptId }, { id: turnId, ...(existing ? { expectedVersion: existing.version } : {}), expiresAt: c.expiresAt });
+    store.put(userId, "conversation-turn", { channel:authority.channel, conversationId, clientTurnId, requestHash, input, command: request.command, baseVersion: expectedVersion, status: "running", attemptId }, { id: turnId, ...(existing ? { expectedVersion: existing.version } : {}), expiresAt: c.expiresAt });
     store.put(userId, "conversation", { ...c, pending: { turnId, attemptId, until: Date.now() + 90000 }, turnIds: [...c.turnIds.filter(id => id !== turnId), turnId].slice(-100) }, { id: c.id, expectedVersion: c.version });
   });
   try {
@@ -352,8 +368,10 @@ export async function runWorkspaceTurn(store, userId, conversationId, request, t
         if (to) command.patch.to = to.id;
       }
     }
+    assertChannelAuthority(authority,command);
     const result = await execute(store, userId, c, original, command, input, visibleSetId, travel);
     store.transaction(() => {
+      assertChannelAuthority(authority,command);
       const current = store.get(userId, c.id, "conversation"), latest = store.get(userId, original.id, "trip-draft");
       if (current.pending?.attemptId !== attemptId || current.pending.until <= Date.now() || latest.version !== original.version) fail("A newer edit superseded this result. Refresh the conversation.", "VERSION_CONFLICT", 409);
       let { draft, response } = result;
@@ -381,6 +399,7 @@ export async function runWorkspaceTurn(store, userId, conversationId, request, t
         if (command.op !== "replace_leg") draft.selected = null;
         if (draft.selected && evaluateOption(draft.selected.journey, draft.constraints, draft.locks).reasons.length) draft.selected = null;
         response.setIds = [candidateSet.id];
+        if (result.replacement) response.replacement = result.replacement;
         response.reply = candidateSet.options.length ? "Your options are ready. Compare them or select one to customize. " + (result.replacement ? "Every other transit service was preserved and the whole connection chain was checked. " : "") + (candidateSet.options.some(o => !o.complete) ? "Some options need price or baggage verification." : "") : "No options meet all these requirements. Your constraints and locks are retained. Review the exclusions below, or relax a specific constraint and search again.";
       }
       if (result.branch) {
@@ -403,7 +422,7 @@ export async function runWorkspaceTurn(store, userId, conversationId, request, t
       }
       const turn = store.get(userId, turnId, "conversation-turn");
       store.put(userId, "conversation-turn", { ...turn, status: "completed", response }, { id: turnId, expectedVersion: turn.version });
-      const title = name(draft.constraints.from) && name(draft.constraints.to) ? `${name(draft.constraints.from)} → ${name(draft.constraints.to)}` : current.title;
+      const title = !current.named&&name(draft.constraints.from)&&name(draft.constraints.to) ? `${name(draft.constraints.from)} → ${name(draft.constraints.to)}` : current.title;
       store.put(userId, "conversation", { ...current, title, pending: null, ...(!request.executionId?{executionId:null}:{}), lastCommittedTurnId: turnId }, { id: c.id, expectedVersion: current.version });
     });
     return workspaceSnapshot(store, userId, c.id);

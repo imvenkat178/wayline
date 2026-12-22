@@ -37,6 +37,7 @@ export const workspaceCommand = z.object({
   op: z.enum(actionIds),
   maxExtraCents: z.number().int().min(0).max(100000).optional(),
   arrivalDeadline: dateTime.optional(),
+  reachedPlace: z.string().min(1).max(160).optional(),
   patch: constraintsPatch.optional(),
   setId: z.string().max(100).optional(),
   searchId: z.string().max(100).optional(),
@@ -56,8 +57,8 @@ function positions(input) {
 
 export function interpretRules(input, draft, now = Date.now()) {
   const q = input.toLowerCase(), patch = {};
-  if (/\b(recover|recovery|alternatives|backup)\b|\b(?:my|the) (?:flight|train|bus|trip) (?:is |was )?(?:late|delayed|cancelled)\b/.test(q)) {
-    const extra = q.match(/\$\s*(\d+(?:\.\d{1,2})?)\s*(?:extra|more)/);
+  if (/\b(recover|recovery|alternatives|backup)\b|\bi missed (?:it|my|the|this)\b|\b(?:my|the) (?:flight|train|bus|trip) (?:is |was )?(?:late|delayed|cancelled)\b/.test(q)) {
+    const extra = q.match(/\$\s*(\d+(?:\.\d{1,2})?)\s*(?:extra|more)/)??q.match(/(?:max(?:imum)?|no more than|under)\s*\$\s*(\d+(?:\.\d{1,2})?)/);
     const end = /\btonight\b/.test(q) ? parseDeparture("today at 11:59 pm", { zone: draft.constraints.timezone, relativeDay: 0, now }) : null;
     return { op: "prepare_recovery", ...(extra ? { maxExtraCents: Math.round(Number(extra[1]) * 100) } : {}), ...(end?.departure ? { arrivalDeadline: end.departure } : {}) };
   }
@@ -66,7 +67,7 @@ export function interpretRules(input, draft, now = Date.now()) {
   const scoped=(draft.constraints.mode==='flights'||/\b(flight|flights|fly|airfare|multi[ -]?city|round[ -]?trip)\b/i.test(input))?flightScopeLanguage(input,draft,{parseDeparture,now,resolveAirport:value=>workspaceAirport(value,draft.constraints.resolvedAirports)}):{text:input,patch:{}};
   input=scoped.text;
   const parsed=input.trim()?parseRequest(input):{overrides:{}};
-  const route = input.match(/(?:\bfrom\s+|\bplan\s+)(.+?)\s+to\s+(.+?)(?=\s+(?:tomorrow|today|tonight|at|on|under|before|by|with|this|next)\b|[,!?]|$)/i);
+  const route = input.match(/(?:\bfrom\s+|\bplan\s+(?!.*\bfrom\b)|^(?!.*\b(?:from|find|search|flights?|fly|my|this|change|move|destination|trip|me|can|how|when|what|show|compare|choose|replace|switch)\b))(.+?)\s+to\s+(.+?)(?=\s+(?:tomorrow|today|tonight|at|after|on|under|before|by|with|this|next|\d{4}-\d{2}-\d{2})\b|[,!?]|$)/i);
   if (route) Object.assign(patch, { from: route[1].trim(), to: route[2].trim().replace(/\.$/, "") });
   else {
     const to = input.match(/(?:destination|trip)\s+to\s+(.+?)(?=\s+(?:tomorrow|today|at|on|under|with)\b|[.!?]|$)/i);
@@ -122,7 +123,11 @@ export function interpretRules(input, draft, now = Date.now()) {
   if (/\bevening\b/.test(q) && !/\bat\s+\d/.test(q)) timeInput += " at 6 pm";
   if (/\bmorning\b/.test(q) && !/\bat\s+\d/.test(q)) timeInput += " at 9 am";
   if (/\bafternoon\b/.test(q) && !/\bat\s+\d/.test(q)) timeInput += " at 1 pm";
-  const when = parseDeparture(timeInput, { base: draft.constraints.departure, zone, relativeDay: parsed.relativeDay, now });
+  const deadline = q.match(/(?:arrive |arrival )?(?:before|by)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm))/);
+  const departureText=deadline?timeInput.replace(/(?:arrive |arrival )?(?:before|by)\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)/i,''):timeInput;
+  const deadlineOnly=deadline&&!/\b(?:at|after|leave)\s+\d/i.test(departureText);
+  const normalizedDeparture=departureText.replace(/\bafter\s+(\d)/i,'at $1');
+  const when = deadlineOnly?{}:parseDeparture(normalizedDeparture, { base: draft.constraints.departure, zone, relativeDay: parsed.relativeDay, now });
   if (when.error) throw new DomainError(when.error);
   if (when.departure) patch.departure = when.departure;
   if (/\b(later|earlier)\b/.test(q) && !patch.departure) {
@@ -130,11 +135,17 @@ export function interpretRules(input, draft, now = Date.now()) {
     const minutes = offset ? Number(offset[1]) * (offset[2].startsWith("hour") ? 60 : 1) : 60;
     patch.departure = new Date(Date.parse(draft.constraints.departure) + (/earlier/.test(q) ? -1 : 1) * minutes * 60000).toISOString();
   }
-  const deadline = q.match(/(?:arrive |arrival )?(?:before|by)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm))/);
   if (deadline) {
-    const value = parseDeparture("at " + deadline[1], { base: patch.departure ?? draft.constraints.departure, zone, now });
+    const day=timeInput.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0];
+    const value = parseDeparture((day?day+' ':'')+"at " + deadline[1], { base: patch.departure ?? draft.constraints.departure, zone, relativeDay:day?undefined:parsed.relativeDay, now });
     if (value.error) throw new DomainError(value.error);
     patch.deadline = value.departure;
+    if(deadlineOnly){
+      const date=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value.departure));
+      const midnight=parseDeparture(date+' at 00:00',{zone,now});
+      const prior=Date.parse(draft.constraints.departure),earliest=midnight.departure?Date.parse(midnight.departure):now+60000;
+      patch.departure=new Date(prior>=earliest&&prior<Date.parse(value.departure)?prior:earliest).toISOString();
+    }
   }
   Object.assign(patch,scoped.patch);
   if(Object.keys(scoped.patch).length)patch.mode="flights";

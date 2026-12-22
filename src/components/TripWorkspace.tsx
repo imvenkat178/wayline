@@ -1,3 +1,4 @@
+import type { MessagingView } from './MessagingSettings';
 import {FlightSearchScope} from './FlightSearchScope';
 import { ConversationTools } from './ConversationTools';
 import { travelerActions, type TravelerActionId } from '../travelerActions';
@@ -46,7 +47,12 @@ export function TripWorkspace({ initialPrompt }: { initialPrompt: string }) {
         setConversations(list);
         let remembered = '';
         try { remembered = localStorage.getItem(storageKey) ?? ''; } catch { /* Optional preference. */ }
-        const id = list.find(c => c.id === remembered)?.id ?? list[0]?.id;
+        const requested = location.hash.startsWith('#assistant?') ? new URLSearchParams(location.hash.split('?')[1]).get('conversation') : null;
+        if(requested && !list.some(c=>c.id===requested)) {
+          try{sessionStorage.setItem('wayline.pending-conversation',location.hash);}catch{/* Optional navigation memory. */}
+          throw new Error('Sign in to the account that owns this conversation.');
+        }
+        const id = requested ?? list.find(c => c.id === remembered)?.id ?? list[0]?.id;
         const next = id ? await api<WorkspaceSnapshot>(`/conversations/${id}`) : await api<WorkspaceSnapshot>('/conversations', 'POST');
         if (valid) install(next);
       } catch (e) { if (valid) setError((e as Error).message); }
@@ -110,6 +116,8 @@ export function TripWorkspace({ initialPrompt }: { initialPrompt: string }) {
     } catch (e) { if (current === epoch.current) setError((e as Error).message); }
     finally { if (current === epoch.current) setBusy(false); inFlight.current = false; }
   };
+  const requestedPanel=location.hash.startsWith('#assistant?')?new URLSearchParams(location.hash.split('?')[1]).get('panel'):null;
+  const deepPanel=travelerActions.find(a=>a.id===requestedPanel)?.id;
   const draft = workspace?.draft, selected = draft?.selected?.journey, selectedFlight = draft?.selected?.flight;
   return <>
     <div className="page-heading"><div><span className="eyebrow">YOUR TRIP, IN CONVERSATION</span><h1>Where shall we go?</h1><p>Find your route. Make it yours. Keep the whole journey together.</p></div><Button icon="plus" disabled={busy} onClick={() => void loadConversation()}>New conversation</Button></div>
@@ -118,14 +126,16 @@ export function TripWorkspace({ initialPrompt }: { initialPrompt: string }) {
       <Field label="Continue a saved journey"><select disabled={busy} value="" onChange={e => { const existing = conversations.find(c => c.journeyId === e.target.value); void loadConversation(existing?.id, { journeyId: e.target.value }); }}><option value="">Choose a saved journey</option>{journeys.map(j => <option key={j.id} value={j.id}>{j.from} → {j.to}</option>)}</select></Field>
       {active && <Button disabled={busy} onClick={() => void loadConversation(undefined, active.version ? { journeyId: active.id } : result ? { searchId: result.searchId, candidateId: active.id } : undefined)}>Bring current route into chat</Button>}
       <Button icon="refresh" disabled={busy} onClick={() => void loadConversation(workspace?.conversation.id)}>Refresh</Button>
+      <Button disabled={busy||!workspace} onClick={()=>void (async()=>{try{const view=await api<MessagingView>('/messaging/binding');if(!view.binding){navigate('profile');throw new Error('Link your phone in Profile notification settings first.');}await api('/messaging/binding','PATCH',{version:view.binding.version,conversationId:workspace?.conversation.id},{'idempotency-key':crypto.randomUUID()});setError('');}catch(e){setError((e as Error).message);}})()}>Continue by text</Button>
     </div>
     {error && <Notice tone="error">{error}</Notice>}
+    {workspace&&deepPanel&&<ConversationTools key={deepPanel+workspace.conversation.id} initialOpen action={deepPanel} workspace={workspace} onConversation={id=>void loadConversation(id)}/>}
     <div className="assistant-workspace trip-workspace">
       <section className="assistant-conversation" aria-label="Trip conversation">
         <div className="workspace-conversation-header"><span className="guardian-orb"><Icon name="spark" /></span><div><b>{workspace?.conversation.title ?? 'Wayline Assistant'}</b><small>{draft ? `Draft revision ${draft.version} · Changes saved automatically` : 'Opening your workspace'}</small></div><Badge tone="mint">Plan together</Badge></div>
         <div className="workspace-messages">
           {!workspace?.messages.length && <div className="assistant-welcome"><span className="eyebrow">A LITTLE DETAIL GOES A LONG WAY</span><h2>One conversation.<br />Your entire journey.</h2><p>Tell me where you’re headed, when you want to leave, and what matters to you. We can refine the details along the way.</p><div className="workspace-examples">{['Find a trip from South Station to Harvard tomorrow at 9 am', 'Show the cheapest, fastest, and your recommendation', 'Find flights from BOS to JFK tomorrow at 9 am'].map(q => <button key={q} onClick={() => setInput(q)}>{q}<Icon name="arrow" size={16} /></button>)}</div><small>Live transit covers Boston. Flight offers use your selected airports and require approved supplier access.</small></div>}
-          {workspace?.messages.map(m => <article key={m.id} className="workspace-turn"><div className="message user-message">{m.input}</div><div className="message assistant-message"><span className="agent-response-label"><Icon name="spark" size={14} /> Wayline</span><p>{m.reply}</p>{m.status === 'failed' && <Button disabled={busy} onClick={() => send(m.input ?? '', m.retryCommand)}>Retry message</Button>}{m.change && <DraftChange value={m.change} />}
+          {workspace?.messages.map(m => <article key={m.id} className="workspace-turn"><div className="message user-message">{m.input}{m.channel==='sms'&&<small> · via text</small>}</div><div className="message assistant-message"><span className="agent-response-label"><Icon name="spark" size={14} /> Wayline</span><p>{m.reply}</p>{m.status === 'failed' && <Button disabled={busy} onClick={() => send(m.input ?? '', m.retryCommand)}>Retry message</Button>}{m.change && <DraftChange value={m.change} />}
             {m.setIds?.map(id => { const set = workspace.sets.find(s => s.id === id); return set ? <Options key={id} set={set} busy={busy} selectedId={draft?.selected?.optionId} comparisonIds={m.comparison?.filter(r => r.setId === id).map(r => r.optionId)} send={send} /> : <Notice key={id}>These results are no longer available. Search again.</Notice>; })}
             {m.shoppingSearchId && (() => { const search = workspace.shoppingSearches.find(s => s.id === m.shoppingSearchId); return search ? <FlightSearchStatus search={search} active={draft?.activeShoppingId === search.id} busy={busy} send={send} /> : <Notice>This flight search expired. Search again.</Notice>; })()}
             {m.flightReview && <section className="workspace-flight-review"><h3>{m.flightReview.state === 'confirmed' ? 'Comparison saved' : 'Review refreshed flight offer'}</h3><Notice>{m.flightReview.notice}</Notice>{m.flightReview.candidate && <FlightOfferDetails candidate={m.flightReview.candidate} />}<p>Saving keeps a planning record. It does not purchase tickets or reserve seats.</p>{m.flightReview.state !== 'confirmed' && <><Button kind="primary" disabled={busy || !m.flightReview.candidate || m.flightReview.expiresAt <= Date.now() || m.flightReview.draftVersion !== draft?.version} onClick={() => void confirmFlight(m.flightReview!.id)}>Confirm & save comparison</Button>{(m.flightReview.draftVersion !== draft?.version || m.flightReview.expiresAt <= Date.now()) && <small>Review expired or the draft changed. Select a current offer and request a new review.</small>}</>}</section>}

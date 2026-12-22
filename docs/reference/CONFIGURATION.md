@@ -25,6 +25,8 @@ Values are strings. A flag described as "`true` to enable" is on only for the ex
 | `SESSION_DAYS` | `14` | Server-side session lifetime in days, clamped to 1–30 | `server/store.mjs` |
 | `BACKUP_DIR` | `DATA_DIR/backups` | Where hourly encrypted backups are written. The server always schedules the hourly backup job | `server/backups.mjs` |
 | `BACKUP_RECOVERY_KEY_FILE` | `DATA_DIR/.backup-recovery-key` | Protected recovery key for backups; keep it apart from the backups | `server/backups.mjs` |
+| `REDIS_URL` | unset (per-process memory) | Redis connection URL, for example `redis://redis:6379`. Set, rate-limit counters and provider responses (geocoding, weather, MBTA and GBFS feeds) are shared by every app process. If Redis cannot be reached, requests keep working from memory and `GET /api/health/ready` returns `503` with `checks.cache` until it is back. The container stack sets it | `server/cache.mjs` |
+| `REDIS_KEY_PREFIX` | `wayline:` | Prefix for every key Wayline writes, so several environments can share one Redis | `server/cache.mjs` |
 
 ## Boston pilot and transit data
 
@@ -118,7 +120,10 @@ These variables affect scripts only, never the running server.
 | `COVERAGE_MODEL_REPORT` | `docs/evaluations/llama-8b-scope-acceptance.json` | Model report used by `npm run report:workflows` | `scripts/report-workflow-coverage.mjs` |
 | `COVERAGE_JOURNEY_REPORT` | `docs/evaluations/local-llama-final-journeys.json` | Journey report used by the coverage report | `scripts/report-workflow-coverage.mjs` |
 | `COVERAGE_BROWSER_REPORT` | `docs/evaluations/browser-verification.json` | Browser verification report | `scripts/report-workflow-coverage.mjs` |
+| `COVERAGE_LATENCY_REPORT` | `docs/evaluations/latency-plan-final-2026-09-29.json` | Current warm latency benchmark used by the coverage report | `scripts/report-workflow-coverage.mjs` |
 | `COVERAGE_CHECK_LOG` | `tmp/check-final-acceptance.log` | Test log summarized in the coverage report | `scripts/report-workflow-coverage.mjs` |
+| `COVERAGE_BUILD_LOG` | `tmp/acceptance-build.log` | Successful build log used by the generated workflow report | `scripts/report-workflow-coverage.mjs` |
+| `COVERAGE_LINT_LOG` | `tmp/acceptance-lint.log` | Successful ESLint log used by the generated workflow report | `scripts/report-workflow-coverage.mjs` |
 | `COVERAGE_MEMORY_REPORT` | `docs/evaluations/local-runtime-memory.json` | Model memory report | `scripts/report-workflow-coverage.mjs` |
 | `OTP_DATA_DIR` | `.runtime/boston` | Directory that receives the MBTA GTFS, Massachusetts OpenStreetMap data and OTP configuration; the container stack sets `/var/opentripplanner` | `scripts/otp-data.mjs` |
 | `OTP_CONFIG_DIR` | `infra/otp` | Directory holding `build-config.json` and `router-config.json` to copy into the data directory | `scripts/otp-data.mjs` |
@@ -126,3 +131,18 @@ These variables affect scripts only, never the running server.
 The container stack (`docker-compose.yml`) also reads `WAYLINE_PORT` (host port, default `4174`) and `OTP_MEMORY` (Java heap for OTP, default `6g`) from your shell or a `.env` file when interpolating the compose file, and passes `.env.container` to the application. See "Run with containers" in README.md.
 
 The evaluation and benchmark scripts set `OLLAMA_BASE_URL` to `http://127.0.0.1:11434`, `OLLAMA_NUM_CTX` to `8192` and `ENABLE_EXTERNAL_FEEDS` to `false` for their own process.
+
+
+## Twilio SMS pilot
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `SMS_ENABLED` | `false` | Enables the SMS gateway only when all Twilio settings and HTTPS PUBLIC_ORIGIN are present. |
+| `TWILIO_ACCOUNT_SID` | unset | Twilio account whose signatures and callbacks are accepted. |
+| `TWILIO_AUTH_TOKEN` | unset | Secret used by the SDK for request validation and outbound API authentication; never logged. |
+| `TWILIO_MESSAGING_SERVICE_SID` | unset | Messaging Service used for the Wayline sender and provider opt-out handling. |
+| `TWILIO_WAYLINE_NUMBER` | unset | Single E.164 Wayline number; inbound destination and outbound callback sender must match. |
+
+`PUBLIC_ORIGIN` must be the externally reachable HTTPS origin when SMS is enabled. Configure the two callback paths from API.md, including Advanced Opt-Out. Never infer the signature URL from forwarded headers. Use an approved sender and explicitly opted-in pilot users. The injectable fixture adapter is available only in code/tests, never as a production configuration mode. Live carrier delivery has not been verified. Disabling SMS is the rollout rollback; keep inbox and push enabled independently.
+
+Journey scope, major-disruptions-only mode and detailed-alert consent are versioned account settings in Profile notifications, rather than environment switches. New phone verification starts with alerts off and no monitored journeys. SMS honors the account's timezone and quiet hours, including critical travel alerts. See [Text Wayline](../TEXT_WAYLINE.md) for commands and approved sender registration steps.
