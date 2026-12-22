@@ -11,10 +11,10 @@
 
 - **When:** 2026-12-22
 - **Who:** Codex
-- **What happened:** Committed the pending G12, evaluation and Text Wayline work as `c0d9615` for the requested push to `main`. Kept the two calendar-dependent test fixes (G7.8) in a separate commit. The clarification test now uses its fixture clock. The bus and flight in the shopping test use the same Boston clock.
-- **State left behind:** All requested content is included in the two commits over `76ba448`. The final local suite passed with one optional Redis skip. The second commit changes only tests and shared memory. SMS and provider gates remain off.
+- **What happened:** Pushed all pending work (`c0d9615`) and the two test fixture fixes (`90c99e9`) to `main`. GitHub Actions run 51140356585 failed during `npm ci` because the new Swagger parser's peer `openapi-types@13.1.1` was missing from the lockfile. Added that one development peer in a follow-up (G7.1.5).
+- **State left behind:** The first push was verified with `git ls-remote`. The lockfile follow-up changes no existing dependency versions or application code. Its local install dry run and OpenAPI tests passed. SMS and provider gates remain off.
 - **Resume by:**
-  1. Run `git status --short --branch` and `git log -2 --oneline`. Compare `git rev-parse HEAD` with `git ls-remote origin refs/heads/main` and check the push workflow in GitHub Actions.
+  1. Run `git status --short --branch` and `git log -3 --oneline`. Compare `git rev-parse HEAD` with `git ls-remote origin refs/heads/main` and check GitHub Actions on the lockfile commit.
   2. Read sections 4 and 6 and run `python scripts/roadmap.py next`. G3.5 is the highest-priority unblocked task.
   3. For G13.2, read `docs/TEXT_WAYLINE.md` and `docs/SMS_PILOT.md`. Live tests require an approved Twilio sender and hosted HTTPS callbacks.
 
@@ -22,12 +22,12 @@
 
 | Item | Current value |
 | --- | --- |
-| Branch | `main` tracking `origin/main`. The shared base for this push was `76ba448`. |
-| Last commit | Calendar-independent flight and ground shopping fixtures (G7.8), following `c0d9615` (app, server, tests, reports and generated assets). Run `git log -2 --oneline` for both IDs. |
-| Uncommitted | No pending work intentionally left out. Four generated assets matched the base after line-ending normalization. |
+| Branch | `main` tracking `origin/main`, starting from `76ba448` for this session. |
+| Last commit | Lockfile correction (G7.1.5), following `90c99e9` (two test fixtures) and `c0d9615` (all previously pending work). Use `git log -3 --oneline` for the IDs. |
+| Uncommitted | No outstanding source or generated files intentionally excluded. Four generated assets matched the base after line-ending normalization. |
 | Toolchain verified here | Windows PowerShell, Node v24.19.0, npm 11.17.0, Python 3.12.10 (`python`), Git 2.55.0.windows.3 |
 | Last full test run | 2026-12-22 `npm run check` passed TypeScript. Of 792 tests, 791 passed, 0 failed and 1 skipped (`TEST_REDIS_URL` unset). `npm run lint` had 0 errors and 15 warnings. `npm run build` passed with a chunk size warning. |
-| CI | `.github/workflows/ci.yml` runs on pushes and pull requests to `main`. The last recorded success was run 34917182505 at `fec38c5`. Check GitHub Actions for the result of this push. |
+| CI | Run 51140356585 on `90c99e9` stopped at `npm ci` with a missing peer dependency. The corrected lockfile passed an isolated local dry run. Check the follow-up push workflow for the Linux result. |
 
 ## 3. Done (capability ledger)
 
@@ -142,6 +142,13 @@ Template. Copy it and keep the heading format exactly: date | agent | one-line t
 - **Not done / left broken:** anything incomplete, failing, or skipped, and why.
 - **Next agent should:** the first concrete thing to do.
 -->
+
+### 2026-12-22 | Codex | Restore clean npm installation for the OpenAPI tests
+- **Goal:** Correct the installation failure reported by GitHub Actions on the requested push.
+- **Changed:** Added the npm-generated `openapi-types@13.1.1` development peer for `@apidevtools/swagger-parser` to `package-lock.json`. Kept all existing dependency entries intact and recorded G7.1.5.
+- **Verified:** GitHub `main` matched `90c99e9` after the first push. Run 51140356585 failed at installation. The corrected manifest pair passed `npm ci --dry-run --ignore-scripts --no-fund --no-audit` in an isolated directory. `node --experimental-strip-types --test tests/openapi.test.mjs` passed 7/7 with the existing local installation.
+- **Not done / left broken:** The full local test run preceded the lockfile correction. The claude.ai roadmap artifact was not refreshed because no publishing tool was available.
+- **Next agent should:** Check the workflow on the lockfile commit, then run `python scripts/roadmap.py next`.
 
 ### 2026-12-22 | Codex | Stabilize the two date-sensitive tests for main
 - **Goal:** Address the two local test failures found while preparing the requested push.
