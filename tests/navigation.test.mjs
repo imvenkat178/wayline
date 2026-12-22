@@ -26,8 +26,8 @@ test("resolveHash falls back to plan for an unrecognized hash and reports it as 
   }
 });
 
-test("an empty location opens the conversational trip workspace", () => {
-  assert.deepEqual(resolveHash(""), { page: "assistant", offline: false, recognized: true });
+test("an empty location opens the consumer Explore planner", () => {
+  assert.deepEqual(resolveHash(""), { page: "plan", offline: false, recognized: true });
 });
 
 test("resolveHash never confuses a nav page for the offline route or vice versa", () => {
