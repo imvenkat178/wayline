@@ -1,16 +1,66 @@
-# Wayline — Your agentic travel companion
+# Wayline — An AI travel companion for flights
 
-**Plan the journey in conversation. Travel with confidence.**
+**Find a flight you can make. Know what it costs. Have a plan if you miss it.**
 
-Wayline is a consumer-facing, AI-assisted travel platform that helps travelers discover, compare, plan, manage and adapt journeys across flights, trains, buses and local transportation. Instead of visiting separate tools for every travel task, the traveler can describe what they need in natural language, refine the same trip over multiple messages, review the real options and authorize actions when ready.
+Wayline's first priority is air travel. A traveler should be able to plan a flight in chat, keep the itinerary open as details change, and come back to the same conversation at the airport with one question — **“I missed my flight. What can I still do?”**
 
-> **Product direction — December 22, 2026 (Concept 02.2).** The owner approved the light editorial design and conversation-first journey flow for frontend rollout. The design has been integrated into the preview branch using the existing React/TypeScript application and Node.js APIs; build, deployment and browser acceptance must be verified. The standalone prototype used sample inventory and simulated actions. The backend expansion remains deferred, and live supplier operations remain gated.
+[Product objectives](#product-objectives) · [Missed flights](#missed-flights-and-connections) · [Airline policies](#airline-intelligence) · [Agent architecture](#agentic-architecture) · [Current capabilities](#implementation-status) · [Quick start](#quick-start) · [Roadmap](ROADMAP.md)
 
-[Getting started](#quick-start) · [Product experience](#product-experience) · [Airline intelligence](#airline-intelligence) · [Agentic architecture](#agentic-architecture) · [Implementation status](#implementation-status) · [Developer documentation](docs/README.md) · [Roadmap](ROADMAP.md)
+## Product objectives
+
+These are the outcomes we are building toward. The [implementation status](#implementation-status) separates working features, supplier tests and future capabilities.
+
+| Goal | What the traveler should be able to do |
+| --- | --- |
+| **Find** a flight | Compare the lowest complete price, earliest arrival and largest connection buffer for my dates, airports, party and deadline. Change one detail in chat or the itinerary, see the difference and undo it. |
+| **Know** what to expect | See the full fare with taxes, bags, seats, pets and airport transfers. Check passenger requirements, boarding cutoffs and fare restrictions against dated, applicable sources. Flag unknown fees. |
+| **Protect** the trip | Save a backup before departure. Ask “When should I leave?” or “Will I make my connection?” Get timely warnings about delays, cancellations, gate changes and connections at risk, with a specific next step. |
+| **Complete** the journey | Recover from the airport I actually reached. Keep usable tickets, confirm changes, retrieve boarding documents offline and track receipts, credits and refunds after arrival. |
+
+**Ground transport supports the flight.** Show how to reach the airport, change airports or finish the last mile. Offer rail, coach or a ride as a fallback when flying no longer meets the deadline or budget, or when requested. Keep the existing Boston transit pilot available. New product work prioritizes flight planning and recovery over expanding standalone public transit.
+
+**Two different kinds of alerts.** A price watch looks for a better complete fare under agreed conditions. A trip alert protects a booked journey and opens its recovery options. Let travelers opt into each separately. Start with the trip inbox and push, then extend the same conversation to verified SMS for questions like “I missed it.” Keep sensitive details and approvals in the authenticated app.
+
+## Missed flights and connections
+
+**Target behavior.** The agent should answer three questions immediately. What should I do now? Which alternatives can I actually reach? What will each cost me today?
+
+| Situation | First action |
+| --- | --- |
+| Running late for departure | Compare the traveler's ETA with bag drop, security, terminal transfer and boarding cutoffs. Warn early and prepare alternatives while keeping the original flight. |
+| Missed the first flight | Check the booking and any airline offer. Prompt the traveler to contact the carrier or ticket issuer promptly about no-show handling, later legs, the return ticket and checked bags. |
+| Inbound delay or missed connection | Check for airline reaccommodation on the same ticket. For separate tickets, check each reservation independently, including bag reclaim, recheck and onward check-in. Never assume protection or a free replacement. |
+| Cancellation, diversion or last flight gone | Confirm the actual airport and local time. Compare remaining departures, nearby airports and next-day options. Surface overnight costs and how to ask about assistance. |
+
+### How the recovery agent should respond
+
+1. **Establish the facts.** Reuse the saved journey. Ask only for missing details such as current airport, checked-bag location or latest acceptable arrival. Show the source and last check. A delayed inbound flight alone does not prove a missed connection.
+2. **Check the original ticket first.** Look for an existing replacement, a change offer or standby. Verify what happens to the remaining segments. Preserve completed travel and label unknown ticket or bag status explicitly.
+3. **Compare reachable plans.** Recalculate from the current location. Eliminate departures the traveler cannot board. Present up to three distinct choices by earliest feasible arrival, lowest cash due now and the largest connection buffer. Include airport transfers, overnight stays, baggage, pet space and assistance needs. Explain why the recommended plan wins.
+4. **Let the traveler decide.** Separate new cash, previous spending, confirmed credits and pending refunds. Refresh the selected offer. Show the exact change and obtain approval before any charge, exchange, cancellation or refund request. If servicing is unavailable, open the airline's manage-trip page or provide a desk or phone script.
+5. **Follow through.** Verify the supplier response before marking a ticket confirmed. If the outcome is uncertain, reconcile it before retrying. Update the itinerary, onward pickup, monitoring and offline copy after confirmation. Retain a journey receipt and any unresolved claim.
+
+### Example at the airport
+
+> **Traveler** — My first flight landed late. I missed the connection in Chicago. I have a checked bag and need to land at Boston Logan by 9 PM.
+
+**Illustrative response with fictional times and prices.** “Open your airline's replacement offer first. It arrives at 8:40 PM and meets your deadline. Before accepting, ask the desk to confirm where your bag will go and whether your return flight is still active.”
+
+| Option | Arrival at Boston Logan, local time | Additional cash today | Trade-off |
+| --- | --- | --- | --- |
+| Airline replacement | 8:40 PM | $0 in this example | Meets the deadline with 20 minutes to spare. Confirm the seat and bag transfer. |
+| Another airline | 7:25 PM | $185 including a bag | Arrives 75 minutes earlier. Only feasible if the bag can be reclaimed and checked in time. |
+| Next morning | 8:10 AM tomorrow | Lodging and transport unknown | Misses the deadline. Keep as a fallback if tonight's options disappear. |
+
+If there is no verified seat, say so and provide the next action. **“Can you confirm my next flight, checked bag destination and remaining ticket segments before I buy another ticket?”** is more useful at the desk than an unverified fare.
+
+**First milestone** · Prove this flow with controlled scenarios for a missed departure, delayed inbound, separate tickets, last flight of the day, stale status and a sold-out replacement. Success means a reachable plan or an honest handoff, an accurate cash breakdown and no unauthorized change. See [flight recovery tasks](ROADMAP.md#g12-flight-planning-and-recovery) and [provider readiness](docs/PROVIDER_READINESS.md).
 
 ## Product experience
 
 ### Conversation is the planner
+
+Concept 02.2 is the approved design on the preview branch. The React interface uses the existing Node.js APIs. Deployment and browser acceptance still need verification. The standalone HTML prototypes simulate inventory and transactions.
 
 The AI conversation is the primary planning interface, not a support chatbot beside an independent planner. Travelers may also use structured search if they prefer.
 
@@ -73,7 +123,7 @@ flowchart TD
     U[Traveler] --> C[Conversation and inline action cards]
     C --> O[Orchestrator: intent, context, permissions]
     O --> J[(Versioned journey state)]
-    O --> F[Flight and multimodal search]
+    O --> F[Flight search and airport transfers]
     O --> P[Airline policy and evidence retrieval]
     O --> R[Pricing and comparison]
     O --> B[Booking and servicing]
@@ -92,7 +142,7 @@ flowchart TD
 | Responsibility | Behavior |
 | --- | --- |
 | Orchestrator | Identify intent, resolve references and missing information, delegate typed tasks, maintain trip context and enforce authorization |
-| Search | Compare eligible air, rail, bus and local transportation from connected providers; distinguish incomplete from complete inventory |
+| Search | Compare eligible flights first. Include airport access and ground alternatives when relevant. Show which providers returned results. |
 | Policy | Retrieve official rules with provenance and resolve passenger-specific applicability |
 | Pricing | Compute whole-party, door-to-door cost including mandatory known fees; identify unknown components and avoid false cheapest claims |
 | Booking and servicing | Prepare reservations, baggage and seat additions, upgrades, changes, cancellations or refunds; execute only authorized supported operations after review |
@@ -121,13 +171,14 @@ A traveler can ask Wayline to watch a route or selected flight for a better deal
 | Conversation, versioned drafts, local Llama, LangGraph and MCP travel tools | Existing foundations; see [workflow coverage](docs/TRAVELER_WORKFLOW_COVERAGE.md) and [local model evaluation](docs/LOCAL_LLAMA_REPORT.md) |
 | Boston transit routing, Guardian, imported tickets and offline packs | Existing implementation; availability and operational verification depend on configured services |
 | Flight comparison and supplier review workflows | Implemented against fixtures; real provider access and certification are gated |
+| Missed-flight recovery | [Supplier recovery](server/shopping/supplierRecovery.mjs) and [fixture tests](tests/supplier-recovery.test.mjs) cover reached airports, completed legs, ticket preservation and cash accounting. The end-to-end airport experience above remains a target. Live status and servicing require approval. |
 | Price-watch foundations and durable jobs/Web Push | Existing implementation; live price watching depends on supplier permissions, configuration and operational verification |
 | Concept 02.2 consumer experience | Owner-approved frontend integrated on preview branch; deployment and browser acceptance pending |
 | Comprehensive US airline policy knowledge base | Planned; carrier registry, source ingestion, applicability, citations and freshness testing needed |
 | Personalized agent actions across all airlines | Planned expansion; capabilities vary by supplier, fare and authorization |
 | Real-money booking, servicing and refunds | Not launch-approved; provider authorization, security and transaction verification required |
 
-The roadmap is incremental: integrate the conversation-first UI with existing state and APIs, establish the authoritative policy layer and carrier coverage tests, connect eligible live inventory, validate persistent watches and notifications, and only then enable authorized transactions. Preserve the existing provider gates, security controls and test suite throughout.
+**Delivery order.** Validate the flight planner and missed-flight flow first with fixtures. Connect authorized status, policy and fare sources, then verify disruption alerts, deal watches and approved servicing. Keep provider gates closed until the applicable checks pass.
 
 ## Developer documentation and implementation history
 
